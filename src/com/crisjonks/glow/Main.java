@@ -1,0 +1,135 @@
+package com.crisjonks.glow;
+import android.app.Activity;
+import android.bluetooth.*;
+import android.bluetooth.le.*;
+import android.graphics.Color;
+import android.media.*;
+import android.os.*;
+import android.webkit.*;
+import java.util.*;
+import org.json.JSONObject;
+
+public class Main extends Activity {
+  WebView web; BluetoothAdapter bt; Handler h = new Handler(Looper.getMainLooper());
+  Map<String,Strip> strips = new HashMap<String,Strip>();
+  volatile boolean listening; Thread micThread;
+
+  class Strip extends BluetoothGattCallback {
+    String addr; BluetoothGatt g; BluetoothGattCharacteristic c; boolean old;
+    LinkedHashMap<String,byte[]> q = new LinkedHashMap<String,byte[]>();
+    public void onConnectionStateChange(BluetoothGatt gatt,int status,final int s){
+      if(s==BluetoothProfile.STATE_CONNECTED) gatt.discoverServices();
+      else if(s==BluetoothProfile.STATE_DISCONNECTED){ gatt.close(); h.post(new Runnable(){public void run(){ if(strips.get(addr)==Strip.this){strips.remove(addr); js("state",addr,"off");} }}); }
+    }
+    public void onServicesDiscovered(BluetoothGatt gatt,int status){
+      for(BluetoothGattService s:gatt.getServices()) for(BluetoothGattCharacteristic x:s.getCharacteristics()){
+        String u=x.getUuid().toString().substring(4,8);
+        if(u.equals("afd1")){c=x;old=false;} else if(u.equals("fff3")&&c==null){c=x;old=true;}
+      }
+      if(c==null){ js("state",addr,"unsupported"); gatt.disconnect(); return; }
+      c.setWriteType((c.getProperties()&BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)!=0?1:2);
+      js("state",addr,"on");
+    }
+  }
+
+  // one packet per strip every 60 ms; newer values replace queued ones so sliders never lag
+  Runnable pump = new Runnable(){ public void run(){
+    for(Strip s:strips.values()) synchronized(s.q){
+      if(s.c==null||s.q.isEmpty()) continue;
+      Iterator<Map.Entry<String,byte[]>> it=s.q.entrySet().iterator();
+      s.c.setValue(it.next().getValue());
+      if(s.g.writeCharacteristic(s.c)) it.remove();
+    }
+    h.postDelayed(this,60);
+  }};
+
+  static byte[] b(int... v){ byte[] o=new byte[v.length]; for(int i=0;i<v.length;i++)o[i]=(byte)v[i]; return o; }
+  List<Strip> targets(String t){ List<Strip> l=new ArrayList<Strip>(); for(Strip s:strips.values()) if(t.equals("all")||t.equals(s.addr)) l.add(s); return l; }
+  void put(Strip s,String k,byte[] p){ synchronized(s.q){ s.q.remove(k); s.q.put(k,p); } }
+  void rgb(String t,int r,int g,int bl,int br){ for(Strip s:targets(t)){
+    if(s.old){ put(s,"c",b(0x7E,7,5,3,r,g,bl,0,0xEF)); put(s,"br",b(0x7E,4,1,br,255,255,255,0,0xEF)); }
+    else put(s,"c",b(0x5A,0,1,r,g,bl,0,br,0,0xA5));
+  }}
+
+  void js(final String fn,final String a,final String v){ h.post(new Runnable(){public void run(){
+    web.evaluateJavascript(fn+"("+JSONObject.quote(a)+","+JSONObject.quote(v)+")",null); }}); }
+
+  ScanCallback scanCb = new ScanCallback(){ public void onScanResult(int type,ScanResult r){
+    String n=r.getScanRecord()==null?null:r.getScanRecord().getDeviceName();
+    if(n!=null&&(n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) js("found",r.getDevice().getAddress(),n);
+  }};
+
+  class Bridge {
+    @JavascriptInterface public void scan(){ h.post(new Runnable(){public void run(){
+      if(bt==null||!bt.isEnabled()||bt.getBluetoothLeScanner()==null){ js("note","Turn on Bluetooth, then scan again.",""); return; }
+      try{ final BluetoothLeScanner sc=bt.getBluetoothLeScanner(); sc.startScan(scanCb); js("note","Scanning for 8 seconds. Keep Location on.","");
+        h.postDelayed(new Runnable(){public void run(){ try{sc.stopScan(scanCb);}catch(Exception e){} js("note","Scan finished.","");}},8000);
+      }catch(SecurityException e){ ask(); }
+    }});}
+    @JavascriptInterface public void connect(final String a){ h.post(new Runnable(){public void run(){
+      if(strips.containsKey(a)||bt==null) return;
+      try{ Strip s=new Strip(); s.addr=a; strips.put(a,s);
+        s.g=bt.getRemoteDevice(a).connectGatt(Main.this,false,s,BluetoothDevice.TRANSPORT_LE);
+      }catch(Exception e){ strips.remove(a); js("state",a,"off"); }
+    }});}
+    @JavascriptInterface public void disconnect(final String a){ h.post(new Runnable(){public void run(){
+      Strip s=strips.remove(a); if(s!=null&&s.g!=null){s.g.disconnect(); s.g.close();} js("state",a,"off"); }});}
+    @JavascriptInterface public void power(final String t,final boolean on){ h.post(new Runnable(){public void run(){
+      if(!on) stopMic();
+      for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();}
+        put(s,"p",s.old?b(0x7E,4,4,on?0xF0:0x10,1,on?1:0,255,0,0xEF):b(0x5B,on?0xF0:0x0F,0,0xB5)); }
+    }});}
+    @JavascriptInterface public void color(final String t,final int r,final int g,final int bl,final int br){ h.post(new Runnable(){public void run(){ stopMic(); rgb(t,r,g,bl,br); }});}
+    @JavascriptInterface public void scene(final String t,final int i,final int speed,final int br){ h.post(new Runnable(){public void run(){ stopMic();
+      for(Strip s:targets(t)){
+        if(s.old){ put(s,"c",b(0x7E,5,3,128+(i%6),3,255,255,0,0xEF)); put(s,"sp",b(0x7E,4,2,speed,255,255,255,0,0xEF)); }
+        else put(s,"c",b(0x5C,0,128+i,speed,br,0,0xC5));
+      }
+    }});}
+    @JavascriptInterface public void rhythm(final String t,final int type,final int speed){ h.post(new Runnable(){public void run(){ stopMic();
+      for(Strip s:targets(t)) put(s,"c",s.old?b(0x7E,10,type-1,8-speed,0xA5):b(0x5A,10,0xF0,type,speed,1,0xA5));
+    }});}
+    @JavascriptInterface public void mic(final String t,final int mode,final int sens){ h.post(new Runnable(){public void run(){
+      stopMic(); if(mode>0) startMic(t,mode,sens); }});}
+  }
+
+  void stopMic(){ listening=false; micThread=null; }
+  void startMic(final String t,final int mode,final int sens){
+    if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ ask(); return; }
+    listening=true;
+    micThread=new Thread(){ public void run(){
+      int n=Math.max(AudioRecord.getMinBufferSize(44100,16,2),7056);
+      AudioRecord rec=new AudioRecord(MediaRecorder.AudioSource.MIC,44100,16,2,n);
+      short[] buf=new short[3528]; float hue=0,avg=0,peak=1000;
+      try{ rec.startRecording();
+        while(listening&&micThread==this){
+          int got=rec.read(buf,0,buf.length); if(got<=0) break;
+          double sum=0; for(int i=0;i<got;i++) sum+=(double)buf[i]*buf[i];
+          float v=(float)Math.sqrt(sum/got);
+          peak=Math.max(v,Math.max(1000,peak*0.98f));
+          float level=Math.min(1,v/peak*(sens/50f));
+          boolean beat=v>avg*1.35f&&v>300; avg=avg*0.9f+v*0.1f;
+          if(mode==1&&beat) hue=(hue+67)%360;
+          if(mode==2) hue=(hue+2+level*20)%360;
+          if(mode==3) hue=240-240*level;
+          final int c=Color.HSVToColor(new float[]{hue,1,1}), br=(int)(5+95*level*level);
+          h.post(new Runnable(){public void run(){ if(listening) rgb(t,Color.red(c),Color.green(c),Color.blue(c),br); }});
+        }
+      }catch(Exception e){ js("note","Mic is unavailable.",""); }
+      rec.release();
+    }};
+    micThread.start();
+  }
+
+  void ask(){ List<String> p=new ArrayList<String>(Arrays.asList("android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.RECORD_AUDIO"));
+    if(Build.VERSION.SDK_INT>=31){ p.add("android.permission.BLUETOOTH_SCAN"); p.add("android.permission.BLUETOOTH_CONNECT"); }
+    requestPermissions(p.toArray(new String[0]),1); }
+
+  protected void onCreate(Bundle x){ super.onCreate(x);
+    bt=BluetoothAdapter.getDefaultAdapter();
+    web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
+    web.addJavascriptInterface(new Bridge(),"A"); web.loadUrl("file:///android_asset/ui.html"); setContentView(web); ask(); h.post(pump);
+  }
+  protected void onPause(){ super.onPause(); if(listening){ stopMic(); js("note","Phone rhythm stopped because you left the app.",""); } }
+  protected void onDestroy(){ super.onDestroy(); h.removeCallbacksAndMessages(null); for(Strip s:strips.values()) if(s.g!=null) s.g.close(); }
+}

@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--c:#ff4d8d}*{box-sizing:border-box}body{margin:0;padding:16px;background:#17132b;color:#f4f1ff;font:16px sans-serif}
+#strip{height:14px;border-radius:9px;background:var(--c);box-shadow:0 0 34px 6px var(--c);margin:6px 4px 26px}
+h2{font-size:18px;margin:26px 0 10px}button,input[type=text]{font:inherit;color:inherit;background:#2b2548;border:0;border-radius:10px;padding:11px 13px}
+button.on{background:#f4f1ff;color:#17132b}.row{display:flex;flex-wrap:wrap;gap:8px}input[type=range]{width:100%;accent-color:var(--c)}
+input[type=color]{width:100%;height:64px;border:0;background:none}label{display:block;margin-top:10px}small{color:#b7b0d6}
+</style>
+<div id="strip"></div>
+<div class="row"><button onclick="A.scan()">Scan for strips</button><button onclick="A.power(t,true)">Turn on</button><button onclick="A.power(t,false)">Turn off</button></div>
+<p><small id="msg">Close the Keepsmile app first. A strip accepts one phone at a time.</small></p>
+<div class="row" id="devs"></div>
+<div class="row" style="margin-top:8px"><input type="text" id="nm" placeholder="Name for selected strip" maxlength="20"><button onclick="rename()">Save name</button><button onclick="forget()">Forget</button></div>
+<h2>Color</h2><input type="color" id="col" value="#ff4d8d" oninput="paint()"><div class="row" id="sw"></div>
+<label>Brightness<input type="range" id="br" min="1" max="100" value="80" oninput="again()"></label>
+<h2>Effects</h2><label>Speed<input type="range" id="sp" min="1" max="100" value="50" oninput="again()"></label><div class="row" id="fx"></div>
+<h2>Rhythm from the strip’s mic</h2><div class="row" id="dm"></div>
+<h2>Rhythm from your phone’s mic</h2><div class="row" id="pm"></div>
+<label>Sensitivity<input type="range" id="se" min="10" max="150" value="60" onchange="again()"></label>
+<h2>Sleep timer</h2><div class="row" id="tm"></div>
+<script>
+let t="all",last,timer,D=JSON.parse(localStorage.d||"{}");const $=i=>document.getElementById(i);
+function btn(p,s,f){let b=document.createElement("button");b.textContent=s;b.onclick=()=>{f(b)};$(p).appendChild(b);return b}
+function save(){localStorage.d=JSON.stringify(D)}
+function list(){$("devs").innerHTML="";btn("devs","All strips",()=>{t="all";list()}).className=t=="all"?"on":"";
+for(let a in D)btn("devs",D[a].n+(D[a].s=="on"?" (connected)":D[a].s=="wait"?" (connecting)":" (tap to connect)"),()=>{t=a;if(D[a].s!="on")join(a);list()}).className=t==a?"on":""}
+function join(a){D[a].s="wait";A.connect(a);list()}
+function found(a,n){if(!D[a]){D[a]={n:n};save();join(a)}}
+function state(a,s){if(D[a]){D[a].s=s;if(s=="unsupported")note("That model isn’t supported yet.");list()}}
+function note(m){$("msg").textContent=m}
+function rename(){if(t!="all"&&$("nm").value.trim()){D[t].n=$("nm").value.trim();save();list()}}
+function forget(){if(t!="all"){A.disconnect(t);delete D[t];t="all";save();list()}}
+function run(f,b){last=f;document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.className="");if(b)b.className="on";f()}
+function again(){last&&last()}
+function paint(){run(()=>{let h=$("col").value,n=parseInt(h.slice(1),16);document.body.style.setProperty("--c",h);A.color(t,n>>16,n>>8&255,n&255,+$("br").value)})}
+["#ff0000","#ff7a00","#ffd000","#00ff3c","#00e5ff","#0033ff","#8b00ff","#ff0080","#ffffff","#ffb46b"].forEach(c=>{btn("sw","",()=>{$("col").value=c;paint()}).style.cssText="background:"+c+";width:44px;height:44px"});
+["7 color jump","RGB jump","7 color fade","RGB fade","Red pulse","Green pulse","Blue pulse","Yellow pulse","Cyan pulse","Purple pulse","White pulse","Red + green","Red + blue","Green + blue","7 color strobe","RGB strobe","Red strobe","Green strobe","Blue strobe","Yellow strobe","Cyan strobe","Purple strobe","White strobe"].forEach((n,i)=>btn("fx",n,b=>run(()=>A.scene(t,i,+$("sp").value,+$("br").value),b)));
+[1,2,3,4].forEach(i=>btn("dm","Style "+i,b=>run(()=>A.rhythm(t,i,Math.max(1,Math.round(8-$("sp").value*7/100))),b)));
+["Beat jump","Color flow","Volume meter"].forEach((n,i)=>btn("pm",n,b=>run(()=>A.mic(t,i+1,+$("se").value),b)));
+btn("pm","Stop",()=>{last=null;A.mic(t,0,0);paint()});
+[15,30,60,0].forEach(m=>btn("tm",m?m+" min":"Cancel",()=>{clearTimeout(timer);if(m){let w=t;timer=setTimeout(()=>A.power(w,false),m*6e4);note("Lights turn off in "+m+" minutes if the app stays open.")}else note("Timer cancelled.")}));
+list();setTimeout(()=>{for(let a in D)join(a)},1500);
+</script>
