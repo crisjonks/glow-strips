@@ -153,8 +153,8 @@ public class Main extends Activity {
     bt=BluetoothAdapter.getDefaultAdapter();
     web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
     web.addJavascriptInterface(new Bridge(),"A"); web.loadUrl("file:///android_asset/ui.html"); setContentView(web);
-    web.setBackgroundColor(0xFF0E0E10);
-    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(0xFF0E0E10);
+    web.setBackgroundColor(0xFF000000);
+    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(0xFF000000);
     root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener(){ public android.view.WindowInsets onApplyWindowInsets(android.view.View v,android.view.WindowInsets i){
       v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i; }}); h.post(pump);
   }

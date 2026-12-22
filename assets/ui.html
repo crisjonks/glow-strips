@@ -22,40 +22,45 @@ input[type=text],input[type=number]{width:100%;min-width:0;background:#19191d;bo
 #icons{grid-template-columns:repeat(6,1fr)}#icons button.on{background:#eee;color:#111}summary{padding:14px 0;color:#8c8c93}
 #count{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0}
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;background:#0e0e10;border-top:1px solid #2a2a2e}nav button{flex-direction:column;gap:2px;font-size:12px;color:#77777e}nav button.on{color:#fff}
+body{background:#000}header{border:0;gap:8px}header button,header button.on{border:0;border-radius:22px;background:#1c1c1f;color:#aaa;padding:8px 14px}header button.on{background:#fff;color:#000}
+.card{background:#141416;border-radius:18px;padding:14px 16px;margin-bottom:8px}h1{display:none}h2{font-size:13px;font-weight:600;color:#909096;margin:18px 4px 8px}.card h2{margin:0 0 6px}
+#power{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#141416;border-radius:14px;padding:4px;margin:10px 0}.seg{display:flex;gap:4px;overflow-x:auto;margin:10px 0}.seg button{flex:1;padding:6px 12px}
+nav{background:#0c0c0e;border-color:#1c1c1f}nav svg{width:26px;height:26px}.fill{background:#232327}.fill.on,.main{background:#fff;color:#000}#devs .dev:last-child{border:0}input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 4px #141416}
 </style>
 <header id="chips"></header>
-<div id="power" class="row"><button data-i="power" onclick="A.power(t,true)">On</button><button data-i="power-off" onclick="delete L[t];A.power(t,false)">Off</button></div>
+<div id="power" class="row"><button data-i="power" onclick="A.power(t,true)">On</button><button data-i="power" onclick="delete L[t];A.power(t,false)">Off</button></div>
 <small id="msg"></small>
-<section class="page"><h1>Colour</h1><div id="wheel"><div id="dot"></div></div>
-<h2>Brightness</h2><input type="range" id="br" min="1" max="100" value="80" oninput="bright()">
-<h2>Quick colours</h2><div class="grid sq" id="sw"></div><h2>Favourites</h2><div class="grid sq" id="favs"></div>
-<h2>Exact colour</h2><div class="line"><div id="prev"></div><input type="text" id="hex" maxlength="7" aria-label="Hex value" placeholder="#FF4D8D" autocapitalize="characters"><button class="fill" onclick="useHex()">Set</button></div>
-<div class="line">R<input type="number" id="r" min="0" max="255">G<input type="number" id="g" min="0" max="255">B<input type="number" id="b" min="0" max="255"><button class="fill" onclick="useRgb()">Set</button></div></section>
-<section class="page"><h1>Effects</h1><h2>Speed</h2><input type="range" id="sp" min="1" max="100" value="50" onchange="again()"><div class="grid" id="fx" style="margin-top:14px"></div></section>
-<section class="page"><h1>Music</h1><h2>Strip mic</h2><div class="grid" id="dm"></div><h2>Phone mic</h2><div class="grid" id="pm"></div><h2>Sensitivity</h2><input type="range" id="se" min="10" max="150" value="60" onchange="again()"></section>
-<section class="page"><h1>Sleep timer</h1><small id="who"></small><div id="count">Off</div><div class="grid three" id="tm"></div>
-<div class="line" style="margin-top:14px"><input type="number" id="min" min="1" max="720" placeholder="Minutes"><button class="fill" onclick="sleep(+$('min').value)">Start</button><button onclick="sleep(0)">Cancel</button></div><small>Keep the app open in the background.</small></section>
+<section class="page"><h2>Scenes</h2><div class="card"><div class="row" id="scenes" style="gap:8px"></div></div>
+<h2>Colour</h2><div class="card"><div id="wheel"><div id="dot"></div></div></div>
+<div class="card"><h2>Brightness</h2><input type="range" id="br" min="1" max="100" value="80" oninput="bright()"></div>
+<h2>Quick colours</h2><div class="card"><div class="grid sq" id="sw"></div></div><h2>Favourites</h2><div class="card"><div class="grid sq" id="favs"></div></div>
+<h2>Exact colour</h2><div class="card"><div class="line"><div id="prev"></div><input type="text" id="hex" maxlength="7" aria-label="Hex value" autocapitalize="characters"><button class="fill" onclick="useHex()">Set</button></div>
+<div class="line" style="margin:0">R<input type="number" id="r" min="0" max="255">G<input type="number" id="g" min="0" max="255">B<input type="number" id="b" min="0" max="255"><button class="fill" onclick="useRgb()">Set</button></div></div></section>
+<section class="page"><div class="card"><h2>Speed</h2><input type="range" id="sp" min="1" max="100" value="50" onchange="again()"></div><div class="seg" id="kinds"></div><div class="grid" id="fx"></div></section>
+<section class="page"><h2>Using the strip’s mic</h2><div class="card grid" id="dm"></div><h2>Using your phone’s mic</h2><div class="card grid" id="pm"></div><div class="card"><h2>Sensitivity</h2><input type="range" id="se" min="10" max="150" value="60" onchange="again()"></div></section>
+<section class="page"><div class="card" style="text-align:center"><small id="who"></small><div id="count">Off</div><small>Keep the app open in the background</small></div><h2>Turn off in</h2><div class="card"><div class="grid three" id="tm"></div></div>
+<div class="card"><div class="line" style="margin:0"><input type="number" id="min" min="1" max="720" placeholder="Custom minutes"><button class="fill" onclick="sleep(+$('min').value)">Start</button><button onclick="sleep(0)">Cancel</button></div></div></section>
 <section class="page"><h1>Settings</h1><div class="row"><button class="fill main" id="go" data-i="radar" onclick="scan()">Scan</button><button data-i="bluetooth" onclick="A.settings()">Bluetooth</button></div>
 <small id="status"></small><div id="hits"></div>
-<h2>Your strips</h2><div id="devs"></div>
-<div id="edit"><div class="line" style="margin-top:16px"><input type="text" id="nm" maxlength="20" placeholder="New name"><button class="fill" onclick="rename()">Save</button></div><div class="grid" id="icons"></div>
+<h2>Your strips</h2><div class="card" id="devs"></div>
+<div id="edit" class="card"><div class="line" style="margin-top:16px"><input type="text" id="nm" maxlength="20" placeholder="New name"><button class="fill" onclick="rename()">Save</button></div><div class="grid" id="icons"></div>
 <div class="row" style="margin-top:8px"><button data-i="zap" onclick="blink()">Identify</button><button data-i="trash-2" onclick="forget()">Forget</button></div></div>
 <details><summary>Can’t find a strip?</summary><small>Plug it in, turn Bluetooth on, stand close and close the Keepsmile app on every phone. No pairing needed.</small><button onclick="scan(true)">Show all Bluetooth devices</button></details></section>
 <nav id="nav"></nav>
 <script src="icons.js"></script>
 <script>
 const $=i=>document.getElementById(i),load=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}};
-let D=load("d",{}),F=load("f",[]),T={},L={},H={},Q={},t="all",all=false,cur=localStorage.cur||"#ff4d8d",sent=0,later;
+let D=load("d",{}),F=load("f",[]),S=load("s",[]),T={},L={},H={},Q={},t="all",all=false,cur=localStorage.cur||"#ff4d8d",sent=0,later;
 for(let a in D){delete D[a].s;delete D[a].q}
 function el(tag,p,cls){let e=document.createElement(tag);if(cls)e.className=cls;(p.append?p:$(p)).append(e);return e}
 function set(e,icon,text){e.innerHTML=I[icon]||"";if(text)e.append(text)}
 function btn(p,text,f,icon,cls="fill"){let b=el("button",p,cls);set(b,icon,text);b.onclick=()=>f(b);return b}
 document.querySelectorAll("[data-i]").forEach(b=>b.innerHTML=I[b.dataset.i]+b.textContent);
-function save(){localStorage.d=JSON.stringify(D);localStorage.f=JSON.stringify(F)}
+function save(){localStorage.d=JSON.stringify(D);localStorage.f=JSON.stringify(F);localStorage.s=JSON.stringify(S)}
 function note(m){$("msg").textContent=m}
 const name=a=>a=="all"?"All":D[a]?D[a].n:"Strip",icon=a=>a=="all"?"house":I[D[a].i]?D[a].i:"lightbulb";
 function bars(p,q){let s=el("span",p,"bars"),n=q==null?0:q>-60?4:q>-70?3:q>-80?2:1;s.setAttribute("aria-label","Signal "+n+" of 4");for(let k=1;k<5;k++){let i=el("i",s,k<=n?"lit":"");i.style.height=k*25+"%"}}
-function tab(n){document.querySelectorAll(".page").forEach((p,k)=>{p.classList.toggle("show",k==n);$("nav").children[k].classList.toggle("on",k==n)});$("power").hidden=n==4;scrollTo(0,0)}
+function tab(n){document.querySelectorAll(".page").forEach((p,k)=>{p.classList.toggle("show",k==n);let q=$("nav").children[k],i=q.dataset.i;q.classList.toggle("on",k==n);set(q,k==n?i+"_f":i,q.textContent)});$("power").hidden=n==4;scrollTo(0,0)}
 function list(){localStorage.sel=t;$("chips").innerHTML=$("devs").innerHTML="";let ids=Object.keys(D);
 for(let a of ["all",...ids])btn("chips",name(a),()=>{t=a;if(a!="all"&&D[a].s!="on")join(a);list()},icon(a),t==a?"on":"");
 for(let a of ids){let s=D[a].s,row=el("div","devs","dev"+(t==a?" on":""));btn(row,name(a),()=>{t=a;if(s!="on"&&s!="wait")join(a);list()},icon(a),"");el("small",row).textContent=s=="on"?"":s=="wait"?"Connecting":"Offline";Q[a]=el("span",row);bars(Q[a],s=="on"?D[a].q:null)}
@@ -71,11 +76,13 @@ function found(a,n){if(H[a])return;let row=el("div","hits","dev");btn(row,n+" "+
 function rename(){let v=$("nm").value.trim();if(D[t]&&v){D[t].n=v;$("nm").value="";save();list()}}
 function forget(){if(!D[t])return;A.timer(t,0);delete T[t];delete L[t];A.disconnect(t);delete D[t];t="all";save();list()}
 function ready(){let ok=Object.keys(D).some(a=>(t=="all"||t==a)&&D[a].s=="on");if(!ok)note("Not connected. Check Settings.");return ok}
-function run(f,b){if(!ready())return;if(t=="all")L={};L[t]=f;if(b){document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.classList.remove("on"));b.classList.add("on")}f(t)}
-function again(){L[t]&&L[t](t)}
+function apply(a,d,br=+$("br").value,sp=+$("sp").value){if(d.c){let n=parseInt(d.c.slice(1),16);A.color(a,n>>16,n>>8&255,n&255,br)}else if(d.fx!=null)A.scene(a,d.fx,sp,br);else if(d.dm)A.rhythm(a,d.dm,Math.max(1,Math.round(8-sp*7/100)));else A.mic(a,d.pm,+$("se").value)}
+function run(d,b){if(!ready())return;if(t=="all")L={};L[t]=d;if(b){document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.classList.remove("on"));b.classList.add("on")}apply(t,d)}
+function again(){L[t]&&apply(t,L[t])}
+function scenes(){$("scenes").innerHTML="";S.forEach((q,k)=>{let b=btn("scenes","Scene "+(k+1),()=>{let n=0;for(let a in q.s){if(a!="all"&&!(D[a]&&D[a].s=="on"))continue;A.power(a,true);apply(a,q.s[a],q.br,q.sp);n++}L={...q.s};note(n?"":"Those strips are offline.")},"sparkles");b.oncontextmenu=e=>{e.preventDefault();S.splice(k,1);save();scenes()}});
+btn("scenes","Save current",()=>{let q=Object.fromEntries(Object.entries(L).filter(e=>!e[1].pm));if(!Object.keys(q).length)return note("Pick a colour or effect first.");S.push({s:q,br:+$("br").value,sp:+$("sp").value});save();scenes();note("Scene saved. Hold it to delete.")},"plus")}
 function show(c){cur=c;localStorage.cur=c;document.body.style.setProperty("--c",c);let n=parseInt(c.slice(1),16);$("hex").value=c.toUpperCase();$("r").value=n>>16;$("g").value=n>>8&255;$("b").value=n&255}
-function send(a,c){let n=parseInt(c.slice(1),16);A.color(a,n>>16,n>>8&255,n&255,+$("br").value)}
-function color(c){show(c);run(a=>send(a,c))}
+function color(c){show(c);run({c:c})}
 const hx=v=>Math.max(0,Math.min(255,Math.round(+v||0))).toString(16).padStart(2,"0");
 function useHex(){let v=$("hex").value.trim().replace("#","");if(/^[0-9a-f]{3}$/i.test(v))v=v.replace(/./g,"$&$&");if(!/^[0-9a-f]{6}$/i.test(v))return note("Hex looks like #FF4D8D.");color("#"+v.toLowerCase())}
 function useRgb(){color("#"+hx($("r").value)+hx($("g").value)+hx($("b").value))}
@@ -89,20 +96,21 @@ function favs(){$("favs").innerHTML="";F.forEach((c,k)=>swatch("favs",c).onconte
 ["#ff0000","#ff3b00","#ff7a00","#ffb000","#ffe000","#aaff00","#00ff3c","#00ff99","#00ffd5","#00e5ff","#0099ff","#0033ff","#3b00ff","#8b00ff","#d000ff","#ff00c8","#ff0080","#ff6b8a","#ffffff","#cfe4ff","#fff1d0","#ffd29a","#ff9a3c","#ff6a1a"].forEach(c=>swatch("sw",c));
 const R="#ff1f2d",G="#12c43c",B="#1746ff",Y="#ffd000",C="#00cfe8",P="#a21cff",W="#d8d8d8",seven=[R,G,B,Y,C,P,W],rgb=[R,G,B],one=[["Red",R],["Green",G],["Blue",B],["Yellow",Y],["Cyan",C],["Purple",P],["White",W]];
 [["7 colour jump",seven,"jump"],["RGB jump",rgb,"jump"],["7 colour fade",seven,"fade"],["RGB fade",rgb,"fade"],...one.map(q=>[q[0]+" pulse",[q[1],"#000"],"fade"]),["Red and green",[R,G],"fade"],["Red and blue",[R,B],"fade"],["Green and blue",[G,B],"fade"],["7 colour strobe",seven,"strobe"],["RGB strobe",rgb,"strobe"],...one.map(q=>[q[0]+" strobe",[q[1]],"strobe"])]
-.forEach(([n,cs,kind],k)=>{let x=btn("fx","",x=>{let sp=+$("sp").value;run(a=>A.scene(a,k,+$("sp").value,+$("br").value),x)},"","");el("span",x).textContent=n;x.insertAdjacentHTML("beforeend",I.check);x.style.background=cs[0];
+.forEach(([n,cs,kind],k)=>{let x=btn("fx","",x=>{run({fx:k},x)},"","");el("span",x).textContent=n;x.insertAdjacentHTML("beforeend",I.check);x.style.background=cs[0];x.dataset.k=n.includes("pulse")?"Pulse":kind=="strobe"?"Strobe":n.includes("jump")?"Jump":"Fade";
 if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;let seq=kind=="strobe"?cs.flatMap(c=>[c,"#000"]):cs,step=kind=="fade"?"linear":"steps(1,end)";
 x.animate([...seq,seq[0]].map(c=>({backgroundColor:c,easing:step})),{duration:seq.length*(kind=="strobe"?250:kind=="jump"?600:900),iterations:Infinity})});
-[1,2,3,4].forEach(k=>btn("dm","Style "+k,x=>run(a=>A.rhythm(a,k,Math.max(1,Math.round(8-$("sp").value*7/100))),x)));
-["Beat jump","Colour flow","Volume meter"].forEach((n,k)=>btn("pm",n,x=>run(a=>A.mic(a,k+1,+$("se").value),x)));
+[1,2,3,4].forEach(k=>btn("dm","Style "+k,x=>run({dm:k},x)));
+["Beat jump","Colour flow","Volume meter"].forEach((n,k)=>btn("pm",n,x=>run({pm:k+1},x)));
 btn("pm","Stop",()=>{A.mic(t,0,0);color(cur)});
 function sleep(m){m=Math.floor(m);if(!m){A.timer(t,0);delete T[t];return clock()}if(m<1||m>720)return note("Pick 1 to 720 minutes.");if(!ready())return;A.timer(t,m);T[t]=Date.now()+m*6e4;localStorage.min=m;note("");clock()}
 function timerDone(a,r){delete T[a];note(r=="ok"?name(a)+" turned off.":"Timer ended but "+name(a)+" was offline.");clock()}
 function clock(){$("who").textContent=t=="all"?"All strips":name(t);let s=T[t]?Math.max(0,Math.ceil((T[t]-Date.now())/1000)):0;$("count").textContent=s?(s>=3600?Math.floor(s/3600)+":":"")+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0"):"Off"}
 setInterval(clock,1000);
 [...new Set([5,15,30,45,60,+localStorage.min||90])].forEach(m=>btn("tm",m+" min",()=>sleep(m)));
-[["Colour","palette"],["Effects","sparkles"],["Music","music"],["Timer","timer"],["Settings","settings"]].forEach(([n,i],k)=>btn("nav",n,()=>tab(k),i,""));
+[["Colour","palette"],["Effects","sparkles"],["Music","music"],["Timer","timer"],["Settings","settings"]].forEach(([n,i],k)=>btn("nav",n,()=>tab(k),i,"").dataset.i=i);
+["All","Jump","Fade","Pulse","Strobe"].forEach((n,j)=>btn("kinds",n,b=>{[...$("kinds").children].forEach(x=>x.classList.toggle("on",x==b));[...$("fx").children].forEach(x=>x.hidden=n!="All"&&x.dataset.k!=n)},null,j?"fill":"fill on"));
 "lightbulb lamp bed gamepad-2 monitor tv book-open headphones music door-open sofa utensils bath car star moon sun flame snowflake cat dog ghost house sparkles".split(" ").forEach(n=>{let b=btn("icons","",()=>{if(D[t]){D[t].i=n;save();list()}},n,"");b.dataset.n=n;b.setAttribute("aria-label",n)});
-function blink(){if(!D[t]||!ready())return;let a=t,n=0;A.power(a,true);let k=setInterval(()=>{A.color(a,255,255,255,n%2?100:5);if(++n>6){clearInterval(k);L[a]?L[a](a):send(a,cur)}},400)}
+function blink(){if(!D[t]||!ready())return;let a=t,n=0;A.power(a,true);let k=setInterval(()=>{A.color(a,255,255,255,n%2?100:5);if(++n>6){clearInterval(k);apply(a,L[a]||L.all||{c:cur})}},400)}
 for(let k of ["br","sp","se"]){let e=$(k);if(localStorage[k])e.value=localStorage[k];fill(e);e.addEventListener("input",()=>{fill(e);localStorage[k]=e.value})}
-if(D[localStorage.sel])t=localStorage.sel;show(cur);favs();list();tab(Object.keys(D).length?0:4);A.ready();
+if(D[localStorage.sel])t=localStorage.sel;show(cur);favs();scenes();list();tab(Object.keys(D).length?0:4);A.ready();
 </script>
