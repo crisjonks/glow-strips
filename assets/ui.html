@@ -41,6 +41,13 @@ h1{font-size:32px;font-weight:400;margin:16px 4px 12px}
 #bar{position:sticky;top:8px;z-index:3}#top{position:static;margin:0}#now{justify-content:flex-start;padding:0;border-radius:12px;color:inherit;min-height:44px}#now::after{content:"";width:8px;height:8px;margin:0 4px 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}#now[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-4px}
 #chips{position:absolute;left:0;right:0;top:calc(100% + 4px);margin:0;padding:8px;background:var(--s3);border-radius:20px;box-shadow:0 8px 24px #000a;max-height:55vh;overflow-y:auto}
 #exact{display:grid;grid-template-columns:32px 2fr 1fr 1fr 1fr;gap:4px 6px;align-items:center;margin-top:12px;text-align:center}#exact input{padding:6px 2px;font-size:13px;text-align:center}#exact input::-webkit-inner-spin-button{display:none}#prev{width:32px;height:32px;border-radius:8px}
+body{background:color-mix(in srgb,var(--bg) 70%,#000)}h1{font-size:36px;margin:24px 8px 16px}
+#top{background:var(--s2);color:var(--on);border-radius:40px;padding:8px 14px 8px 8px}#now{font-size:18px}#now>svg{width:44px;height:44px;padding:10px;border-radius:50%;background:var(--pc);color:var(--opc)}#chips{border-radius:28px}
+.card{border-radius:28px;padding:20px;margin-bottom:4px}.card+.card{margin-top:0}h2{margin:24px 12px 10px}
+#devs{padding:8px}.dev{background:var(--s2);border-radius:6px;margin-bottom:3px;padding:6px 8px}.dev:first-child{border-radius:20px 20px 6px 6px}.dev:last-child{border-radius:6px 6px 20px 20px}.dev:only-child{border-radius:20px}.dev.on{background:var(--sc);border-radius:28px}
+#dm button,#pm button,#tm button{min-height:64px;border-radius:20px}#dm button.on,#pm button.on{background:var(--p);color:var(--op);border-radius:32px}
+#fx button{border-radius:24px}button{transition:border-radius .2s}
+#go{width:100%;min-height:56px;border-radius:20px;font-size:16px;margin-bottom:4px}nav{background:var(--s1)}
 </style>
 <div id="bar"><div id="top"><button id="now" aria-expanded="false" onclick="drop($('chips').hidden)"></button><button id="sw1" role="switch" aria-label="Power" onclick="toggle()"><i></i></button></div><div id="chips" hidden></div></div>
 <dialog id="pop"><p id="pmsg"></p><form method="dialog"><button class="wide">OK</button></form></dialog>
@@ -90,14 +97,10 @@ function rssi(a,v){v=+v;if(D[a]){D[a].q=v;if(Q[a]){Q[a].innerHTML="";bars(Q[a],v
 function theme(){try{let c=JSON.parse(A.theme());for(let k in c)document.documentElement.style.setProperty("--"+k,c[k])}catch(e){}}
 addEventListener("pointerdown",e=>{let b=e.target.closest("button,summary");if(!b||b.id=="sw1"||b.disabled)return;let q=b.getBoundingClientRect(),d=Math.max(q.width,q.height)*2,r=document.createElement("span");r.className="rip";r.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-q.left-d/2}px;top:${e.clientY-q.top-d/2}px`;b.append(r);r.animate([{transform:"scale(0)"},{transform:"scale(1)"}],350);setTimeout(()=>r.remove(),400)});
 function resume(){theme();Object.keys(D).filter(a=>D[a].s!="on").forEach((a,k)=>setTimeout(()=>D[a]&&D[a].s!="on"&&join(a),k*900))}
-function scan(x){all=!!x;H={};other={};$("hits").innerHTML="";A.scan()}
-let other={};
-function scanState(k){$("go").disabled=k=="scanning";if(k=="granted")return resume();if(k=="ready")return scan(all);
-if(k=="done"&&!Object.keys(H).length)for(let a in other)hit(a,other[a]);
-let n=Object.keys(H).length;
-$("status").textContent=k=="scanning"?"Scanning… Connected strips don’t show here.":k=="btoff"?"Bluetooth is off.":k=="locoff"?"Turn on Location, then scan again.":k=="denied"?"Allow Nearby devices and precise Location in app settings.":n?"Tap a device to add it.":"Nothing found. Close other LED apps and unplug the strip for 10 seconds."}
-function found(a,n){if(D[a]&&D[a].s!="on")join(a);if(all||/^ks|keepsmile/i.test(n))hit(a,n);else other[a]=n}
-function hit(a,n){if(H[a])return;let row=el("div","hits","dev");btn(row,n+" "+a.slice(-5),()=>{if(!D[a])D[a]={n:n.slice(0,20)};save();t=a;join(a);list();row.remove()},"plus","");H[a]=el("span",row)}
+function scan(x){all=!!x;H={};$("hits").innerHTML="";A.scan(all)}
+function scanState(k){let n=Object.keys(H).length;$("go").disabled=k=="scanning";if(k=="granted")return resume();if(k=="ready")return scan(all);
+$("status").textContent=k=="scanning"?"Scanning…":k=="btoff"?"Bluetooth is off.":k=="denied"?"Allow Nearby devices in app settings.":n?"":"No strips found."}
+function found(a,n){if(H[a])return;let row=el("div","hits","dev");btn(row,n+" "+a.slice(-5),()=>{if(!D[a])D[a]={n:n.slice(0,20)};save();t=a;join(a);list();row.remove()},"plus","");H[a]=el("span",row)}
 function rename(){let v=$("nm").value.trim();if(D[t]&&v){D[t].n=v;$("nm").value="";save();list()}}
 function forget(){if(!D[t])return;A.timer(t,0);delete T[t];delete L[t];A.disconnect(t);delete D[t];t="all";save();list()}
 function ready(){let ok=Object.keys(D).some(a=>(t=="all"||t==a)&&D[a].s=="on");if(!ok)note("Not connected. Check Settings.");return ok}

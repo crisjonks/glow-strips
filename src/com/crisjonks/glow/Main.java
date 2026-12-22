@@ -61,8 +61,7 @@ public class Main extends Activity {
 
   ScanCallback scanCb = new ScanCallback(){ public void onScanResult(int type,ScanResult r){
     String n=r.getScanRecord()==null?null:r.getScanRecord().getDeviceName();
-    if(n==null) try{ n=r.getDevice().getName(); }catch(SecurityException e){}
-    if(n!=null) { js("found",r.getDevice().getAddress(),n); js("rssi",r.getDevice().getAddress(),""+r.getRssi()); }
+    if(n!=null&&(showAll||n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) { js("found",r.getDevice().getAddress(),n); js("rssi",r.getDevice().getAddress(),""+r.getRssi()); }
   }};
 
   Map<String,Runnable> timers=new HashMap<String,Runnable>();
@@ -91,11 +90,10 @@ public class Main extends Activity {
         h.postDelayed(new Runnable(){public void run(){ idle(); }},2000); }};
       timers.put(t,r); h.postDelayed(r,min*60000L); startForegroundService(new android.content.Intent(Main.this,Keep.class));
     }});}
-    @JavascriptInterface public void scan(){ h.post(new Runnable(){public void run(){
-      if(!granted("BLUETOOTH_SCAN")||!granted("BLUETOOTH_CONNECT")||!granted("ACCESS_FINE_LOCATION")){ js("scanState","denied",""); ask(); return; }
+    @JavascriptInterface public void scan(final boolean all){ h.post(new Runnable(){public void run(){
+      if(!granted("BLUETOOTH_SCAN")||!granted("BLUETOOTH_CONNECT")){ js("scanState","denied",""); ask(); return; }
       if(bt==null||!bt.isEnabled()||bt.getBluetoothLeScanner()==null){ js("scanState","btoff",""); return; }
-      if(!getSystemService(android.location.LocationManager.class).isLocationEnabled()){ js("scanState","locoff",""); return; }
-      h.removeCallbacks(stopScan); stopScan.run(); scanning=true; js("scanState","scanning","");
+      h.removeCallbacks(stopScan); stopScan.run(); showAll=all; scanning=true; js("scanState","scanning","");
       bt.getBluetoothLeScanner().startScan(null,new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),scanCb);
       h.postDelayed(stopScan,12000);
     }});}
@@ -157,9 +155,9 @@ public class Main extends Activity {
   }
 
   boolean granted(String p){ return checkSelfPermission("android.permission."+p)==0; }
-  void ask(){ requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"},1); }
+  void ask(){ requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"},1); }
   public void onRequestPermissionsResult(int code,String[] p,int[] r){
-    if(code==1) js("scanState",granted("BLUETOOTH_SCAN")&&granted("BLUETOOTH_CONNECT")&&granted("ACCESS_FINE_LOCATION")?"ready":"denied","");
+    if(code==1) js("scanState",granted("BLUETOOTH_SCAN")&&granted("BLUETOOTH_CONNECT")?"ready":"denied","");
     else if(code==2) js("note",granted("RECORD_AUDIO")?"Mic allowed. Tap the rhythm again.":"Phone rhythm needs the microphone permission.","");
   }
   protected void onCreate(Bundle x){ super.onCreate(x);
