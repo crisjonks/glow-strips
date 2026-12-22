@@ -12,15 +12,16 @@ import org.json.JSONObject;
 public class Main extends Activity {
   WebView web; BluetoothAdapter bt; Handler h = new Handler(Looper.getMainLooper());
   Map<String,Strip> strips = new HashMap<String,Strip>();
-  volatile boolean listening; Thread micThread;
+  volatile boolean listening; String micT="all"; Thread micThread;
 
   class Strip extends BluetoothGattCallback {
-    String addr; BluetoothGatt g; BluetoothGattCharacteristic c; boolean old;
+    String addr; BluetoothGatt g; BluetoothGattCharacteristic c; boolean old; long read;
     LinkedHashMap<String,byte[]> q = new LinkedHashMap<String,byte[]>();
     public void onConnectionStateChange(BluetoothGatt gatt,int status,final int s){
       if(s==BluetoothProfile.STATE_CONNECTED) gatt.discoverServices();
       else if(s==BluetoothProfile.STATE_DISCONNECTED){ gatt.close(); h.post(new Runnable(){public void run(){ if(strips.get(addr)==Strip.this){strips.remove(addr); js("state",addr,"off");} }}); }
     }
+    public void onReadRemoteRssi(BluetoothGatt gatt,int v,int status){ if(status==0) js("rssi",addr,""+v); }
     public void onServicesDiscovered(BluetoothGatt gatt,int status){
       for(BluetoothGattService s:gatt.getServices()) for(BluetoothGattCharacteristic x:s.getCharacteristics()){
         String u=x.getUuid().toString().substring(4,8);
@@ -35,7 +36,8 @@ public class Main extends Activity {
   // one packet per strip every 60 ms; newer values replace queued ones so sliders never lag
   Runnable pump = new Runnable(){ public void run(){
     for(Strip s:strips.values()) synchronized(s.q){
-      if(s.c==null||s.q.isEmpty()) continue;
+      if(s.c==null) continue;
+      if(s.q.isEmpty()){ if(SystemClock.elapsedRealtime()-s.read>3000){ s.read=SystemClock.elapsedRealtime(); s.g.readRemoteRssi(); } continue; }
       Iterator<Map.Entry<String,byte[]>> it=s.q.entrySet().iterator();
       s.c.setValue(it.next().getValue());
       if(s.g.writeCharacteristic(s.c)) it.remove();
@@ -59,11 +61,11 @@ public class Main extends Activity {
 
   ScanCallback scanCb = new ScanCallback(){ public void onScanResult(int type,ScanResult r){
     String n=r.getScanRecord()==null?null:r.getScanRecord().getDeviceName();
-    if(n!=null&&(showAll||n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) js("found",r.getDevice().getAddress(),n);
+    if(n!=null&&(showAll||n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) { js("found",r.getDevice().getAddress(),n); js("rssi",r.getDevice().getAddress(),""+r.getRssi()); }
   }};
 
   Map<String,Runnable> timers=new HashMap<String,Runnable>();
-  void off(String t){ stopMic(); for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();} put(s,"p",s.old?b(0x7E,4,4,0x10,1,0,255,0,0xEF):b(0x5B,0x0F,0,0xB5)); } }
+  void off(String t){ stopFor(t); for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();} put(s,"p",s.old?b(0x7E,4,4,0x10,1,0,255,0,0xEF):b(0x5B,0x0F,0,0xB5)); } }
   void idle(){ if(timers.isEmpty()) stopService(new android.content.Intent(this,Keep.class)); }
 
   class Bridge {
@@ -94,28 +96,29 @@ public class Main extends Activity {
     @JavascriptInterface public void disconnect(final String a){ h.post(new Runnable(){public void run(){
       Strip s=strips.remove(a); if(s!=null&&s.g!=null){s.g.disconnect(); s.g.close();} js("state",a,"off"); }});}
     @JavascriptInterface public void power(final String t,final boolean on){ h.post(new Runnable(){public void run(){
-      if(!on) stopMic();
+      if(!on) stopFor(t);
       for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();}
         put(s,"p",s.old?b(0x7E,4,4,on?0xF0:0x10,1,on?1:0,255,0,0xEF):b(0x5B,on?0xF0:0x0F,0,0xB5)); }
     }});}
-    @JavascriptInterface public void color(final String t,final int r,final int g,final int bl,final int br){ h.post(new Runnable(){public void run(){ stopMic(); rgb(t,r,g,bl,br); }});}
-    @JavascriptInterface public void scene(final String t,final int i,final int speed,final int br){ h.post(new Runnable(){public void run(){ stopMic();
+    @JavascriptInterface public void color(final String t,final int r,final int g,final int bl,final int br){ h.post(new Runnable(){public void run(){ stopFor(t); rgb(t,r,g,bl,br); }});}
+    @JavascriptInterface public void scene(final String t,final int i,final int speed,final int br){ h.post(new Runnable(){public void run(){ stopFor(t);
       for(Strip s:targets(t)){
         if(s.old){ put(s,"c",b(0x7E,5,3,128+(i%6),3,255,255,0,0xEF)); put(s,"sp",b(0x7E,4,2,speed,255,255,255,0,0xEF)); }
         else put(s,"c",b(0x5C,0,128+i,speed,br,0,0xC5));
       }
     }});}
-    @JavascriptInterface public void rhythm(final String t,final int type,final int speed){ h.post(new Runnable(){public void run(){ stopMic();
+    @JavascriptInterface public void rhythm(final String t,final int type,final int speed){ h.post(new Runnable(){public void run(){ stopFor(t);
       for(Strip s:targets(t)) put(s,"c",s.old?b(0x7E,10,type-1,8-speed,0xA5):b(0x5A,10,0xF0,type,speed,1,0xA5));
     }});}
     @JavascriptInterface public void mic(final String t,final int mode,final int sens){ h.post(new Runnable(){public void run(){
       stopMic(); if(mode>0) startMic(t,mode,sens); }});}
   }
 
+  void stopFor(String t){ if(t.equals("all")||micT.equals("all")||t.equals(micT)) stopMic(); }
   void stopMic(){ listening=false; micThread=null; }
   void startMic(final String t,final int mode,final int sens){
     if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; }
-    listening=true;
+    listening=true; micT=t;
     micThread=new Thread(){ public void run(){
       int n=Math.max(AudioRecord.getMinBufferSize(44100,16,2),7056);
       AudioRecord rec=new AudioRecord(MediaRecorder.AudioSource.MIC,44100,16,2,n);
@@ -150,8 +153,8 @@ public class Main extends Activity {
     bt=BluetoothAdapter.getDefaultAdapter();
     web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
     web.addJavascriptInterface(new Bridge(),"A"); web.loadUrl("file:///android_asset/ui.html"); setContentView(web);
-    web.setBackgroundColor(0xFF17132B);
-    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(0xFF17132B);
+    web.setBackgroundColor(0xFF0E0E10);
+    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(0xFF0E0E10);
     root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener(){ public android.view.WindowInsets onApplyWindowInsets(android.view.View v,android.view.WindowInsets i){
       v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i; }}); h.post(pump);
   }
