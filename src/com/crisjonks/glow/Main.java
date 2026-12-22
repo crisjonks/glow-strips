@@ -62,7 +62,21 @@ public class Main extends Activity {
     if(n!=null&&(showAll||n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) js("found",r.getDevice().getAddress(),n);
   }};
 
+  Map<String,Runnable> timers=new HashMap<String,Runnable>();
+  void off(String t){ stopMic(); for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();} put(s,"p",s.old?b(0x7E,4,4,0x10,1,0,255,0,0xEF):b(0x5B,0x0F,0,0xB5)); } }
+  void idle(){ if(timers.isEmpty()) stopService(new android.content.Intent(this,Keep.class)); }
+
   class Bridge {
+    @JavascriptInterface public void ready(){ h.post(new Runnable(){public void run(){ if(granted("BLUETOOTH_CONNECT")) js("scanState","granted",""); }});}
+    @JavascriptInterface public void timer(final String t,final int min){ h.post(new Runnable(){public void run(){
+      Runnable prev=timers.remove(t); if(prev!=null) h.removeCallbacks(prev);
+      if(min<=0){ idle(); return; }
+      if(!granted("BLUETOOTH_CONNECT")){ ask(); return; }
+      if(!granted("POST_NOTIFICATIONS")) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
+      Runnable r=new Runnable(){public void run(){ int n=targets(t).size(); off(t); timers.remove(t); js("timerDone",t,n>0?"ok":"none");
+        h.postDelayed(new Runnable(){public void run(){ idle(); }},2000); }};
+      timers.put(t,r); h.postDelayed(r,min*60000L); startForegroundService(new android.content.Intent(Main.this,Keep.class));
+    }});}
     @JavascriptInterface public void scan(final boolean all){ h.post(new Runnable(){public void run(){
       if(!granted("BLUETOOTH_SCAN")||!granted("BLUETOOTH_CONNECT")){ js("scanState","denied",""); ask(); return; }
       if(bt==null||!bt.isEnabled()||bt.getBluetoothLeScanner()==null){ js("scanState","btoff",""); return; }
@@ -72,7 +86,7 @@ public class Main extends Activity {
     }});}
     @JavascriptInterface public void settings(){ startActivity(new android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); }
     @JavascriptInterface public void connect(final String a){ h.post(new Runnable(){public void run(){
-      if(strips.containsKey(a)||bt==null) return;
+      if(strips.containsKey(a)||bt==null) return; stopScan.run();
       try{ Strip s=new Strip(); s.addr=a; strips.put(a,s);
         s.g=bt.getRemoteDevice(a).connectGatt(Main.this,false,s,BluetoothDevice.TRANSPORT_LE);
       }catch(Exception e){ strips.remove(a); js("state",a,"off"); }
@@ -130,7 +144,7 @@ public class Main extends Activity {
   void ask(){ requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"},1); }
   public void onRequestPermissionsResult(int code,String[] p,int[] r){
     if(code==1) js("scanState",granted("BLUETOOTH_SCAN")&&granted("BLUETOOTH_CONNECT")?"ready":"denied","");
-    else js("note",granted("RECORD_AUDIO")?"Mic allowed. Tap the rhythm again.":"Phone rhythm needs the microphone permission.","");
+    else if(code==2) js("note",granted("RECORD_AUDIO")?"Mic allowed. Tap the rhythm again.":"Phone rhythm needs the microphone permission.","");
   }
   protected void onCreate(Bundle x){ super.onCreate(x);
     bt=BluetoothAdapter.getDefaultAdapter();
@@ -141,6 +155,8 @@ public class Main extends Activity {
     root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener(){ public android.view.WindowInsets onApplyWindowInsets(android.view.View v,android.view.WindowInsets i){
       v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i; }}); h.post(pump);
   }
+  public void onBackPressed(){ if(timers.isEmpty()) super.onBackPressed(); else moveTaskToBack(true); }
+  protected void onResume(){ super.onResume(); if(web!=null) web.evaluateJavascript("window.resume&&resume()",null); }
   protected void onPause(){ super.onPause(); if(listening){ stopMic(); js("note","Phone rhythm stopped because you left the app.",""); } }
-  protected void onDestroy(){ super.onDestroy(); h.removeCallbacksAndMessages(null); for(Strip s:strips.values()) if(s.g!=null) s.g.close(); }
+  protected void onDestroy(){ super.onDestroy(); h.removeCallbacksAndMessages(null); stopMic(); timers.clear(); idle(); for(Strip s:strips.values()) if(s.g!=null) s.g.close(); }
 }
