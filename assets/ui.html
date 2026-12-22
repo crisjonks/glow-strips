@@ -1,43 +1,65 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--c:#ff4d8d}*{box-sizing:border-box}body{margin:0;padding:16px;background:#17132b;color:#f4f1ff;font:16px sans-serif}
-#strip{height:14px;border-radius:9px;background:var(--c);box-shadow:0 0 34px 6px var(--c);margin:6px 4px 26px}
-h2{font-size:18px;margin:26px 0 10px}button,input[type=text]{font:inherit;color:inherit;background:#2b2548;border:0;border-radius:10px;padding:11px 13px}
-button.on{background:#f4f1ff;color:#17132b}.row{display:flex;flex-wrap:wrap;gap:8px}input[type=range]{width:100%;accent-color:var(--c)}
-input[type=color]{width:100%;height:64px;border:0;background:none}label{display:block;margin-top:10px}small{color:#b7b0d6}
+:root{--c:#ff4d8d}*{box-sizing:border-box}body{margin:0;padding:16px 16px 100px;background:#17132b;color:#f4f1ff;font:16px/1.45 sans-serif}
+header{position:sticky;top:0;background:#17132b;padding:12px 4px 18px;z-index:1}#strip{height:16px;border-radius:9px;background:var(--c);box-shadow:0 0 28px 4px var(--c)}
+h1{font-size:30px;margin:6px 0 2px}h2{font-size:18px;margin:0 0 12px}h3{font-size:14px;margin:16px 0 8px;color:#b7b0d6}
+section{display:none}section.show{display:block}.box{background:#221d3b;border-radius:18px;padding:16px;margin-bottom:14px}
+button,input[type=text]{font:inherit;color:inherit;background:#342d57;border:2px solid transparent;border-radius:12px;padding:12px 14px;min-height:48px}
+button.on{border-color:var(--c);background:#453b72}button.main{width:100%;background:#f4f1ff;color:#17132b;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.sw button{border-radius:50%;aspect-ratio:1;padding:0}.dev{width:100%;display:flex;justify-content:space-between;text-align:left;margin-top:8px}
+input[type=range]{width:100%;height:36px;accent-color:var(--c)}input[type=color]{width:100%;height:80px;border:0;background:none}input[type=text]{width:100%;margin:8px 0}
+small{color:#b7b0d6}#status{font-weight:700;margin:12px 0 4px}.busy:before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;border:3px solid var(--c);border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px;background:#100d20}nav button{padding:8px 2px}
 </style>
-<div id="strip"></div>
-<div class="row"><button onclick="A.scan()">Scan for strips</button><button onclick="A.power(t,true)">Turn on</button><button onclick="A.power(t,false)">Turn off</button></div>
-<p><small id="msg">Close the Keepsmile app first. A strip accepts one phone at a time.</small></p>
-<div class="row" id="devs"></div>
-<div class="row" style="margin-top:8px"><input type="text" id="nm" placeholder="Name for selected strip" maxlength="20"><button onclick="rename()">Save name</button><button onclick="forget()">Forget</button></div>
-<h2>Color</h2><input type="color" id="col" value="#ff4d8d" oninput="paint()"><div class="row" id="sw"></div>
-<label>Brightness<input type="range" id="br" min="1" max="100" value="80" oninput="again()"></label>
-<h2>Effects</h2><label>Speed<input type="range" id="sp" min="1" max="100" value="50" oninput="again()"></label><div class="row" id="fx"></div>
-<h2>Rhythm from the strip’s mic</h2><div class="row" id="dm"></div>
-<h2>Rhythm from your phone’s mic</h2><div class="row" id="pm"></div>
-<label>Sensitivity<input type="range" id="se" min="10" max="150" value="60" onchange="again()"></label>
-<h2>Sleep timer</h2><div class="row" id="tm"></div>
+<header><div id="strip"></div></header>
+<section id="s0"><h1>Your strips</h1><p id="conn">No strip connected</p>
+<div class="box"><button class="main" id="go" onclick="scan()">Scan for strips</button><p id="status">Ready to scan</p><small id="hint">Plug the strip in first.</small><div id="hits"></div></div>
+<div class="box" id="mine"><h2>Saved strips</h2><div id="devs"></div><input type="text" id="nm" placeholder="New name for the selected strip" maxlength="20"><div class="row"><button onclick="rename()">Save name</button><button onclick="forget()">Forget</button></div></div>
+<div class="box"><h2>Can’t find it?</h2><small>1. Plug in the strip’s power.<br>2. Swipe the Keepsmile app away, on every phone nearby. A strip stops showing while another phone is connected.<br>3. Turn Bluetooth on. You don’t need to pair in Android settings, and you don’t need Location.<br>4. Stand close to the strip and scan again. Names usually start with KS03.</small>
+<div class="row" style="margin-top:12px"><button onclick="A.settings()">Bluetooth settings</button><button onclick="scan(true)">Show every device</button></div></div></section>
+<section id="s1"><h1>Color</h1><div class="box"><div class="sw" id="sw"></div><h3>Any color</h3><input type="color" id="col" value="#ff4d8d" oninput="paint()"></div>
+<div class="box"><h2>Brightness</h2><input type="range" id="br" min="1" max="100" value="80" oninput="again()"></div></section>
+<section id="s2"><h1>Effects</h1><div class="box"><h2>Speed</h2><input type="range" id="sp" min="1" max="100" value="50" oninput="again()"></div><div class="grid" id="fx"></div></section>
+<section id="s3"><h1>Rhythm</h1><div class="box"><h2>Strip’s own mic</h2><div class="grid" id="dm"></div></div>
+<div class="box"><h2>Phone’s mic</h2><div class="grid" id="pm"></div><h3>Sensitivity</h3><input type="range" id="se" min="10" max="150" value="60" onchange="again()"></div>
+<div class="box"><h2>Sleep timer</h2><div class="grid" id="tm"></div></div></section>
+<div class="box" style="margin-top:14px"><div class="grid"><button onclick="A.power(t,true)">Turn on</button><button onclick="A.power(t,false)">Turn off</button></div><small id="msg">Controls apply to the selected strip.</small></div>
+<nav id="nav"></nav>
 <script>
 let t="all",last,timer,D=JSON.parse(localStorage.d||"{}");const $=i=>document.getElementById(i);
 function btn(p,s,f){let b=document.createElement("button");b.textContent=s;b.onclick=()=>{f(b)};$(p).appendChild(b);return b}
 function save(){localStorage.d=JSON.stringify(D)}
-function list(){$("devs").innerHTML="";btn("devs","All strips",()=>{t="all";list()}).className=t=="all"?"on":"";
-for(let a in D)btn("devs",D[a].n+(D[a].s=="on"?" (connected)":D[a].s=="wait"?" (connecting)":" (tap to connect)"),()=>{t=a;if(D[a].s!="on")join(a);list()}).className=t==a?"on":""}
-function join(a){D[a].s="wait";A.connect(a);list()}
-function found(a,n){if(!D[a]){D[a]={n:n};save();join(a)}}
-function state(a,s){if(D[a]){D[a].s=s;if(s=="unsupported")note("That model isn’t supported yet.");list()}}
+let hits={},all=false;
+function list(){$("devs").innerHTML="";let n=Object.values(D).filter(d=>d.s=="on").length;$("conn").textContent=n?n+(n>1?" strips":" strip")+" connected":"No strip connected";$("mine").hidden=!Object.keys(D).length;
+btn("devs","All strips",()=>{t="all";list()}).className="dev"+(t=="all"?" on":"");
+for(let a in D){let s=D[a].s;let b=btn("devs",D[a].n,()=>{t=a;if(s!="on"&&s!="wait")join(a);list()});b.className="dev"+(t==a?" on":"");let m=document.createElement("small");m.textContent=s=="on"?"Connected":s=="wait"?"Connecting…":s=="fail"?"Failed, tap to retry":"Tap to connect";b.appendChild(m)}}
+function join(a){D[a].s="wait";A.connect(a);list();setTimeout(()=>{if(D[a]&&D[a].s=="wait"){A.disconnect(a);setTimeout(()=>{if(D[a]){D[a].s="fail";list()}},300)}},15000)}
+function scan(x){all=!!x;hits={};$("hits").innerHTML="";A.scan(all)}
+function status(h,s,busy){$("status").textContent=h;$("hint").textContent=s;$("status").className=busy?"busy":""}
+function scanState(k){let n=Object.keys(hits).length;$("go").disabled=k=="scanning";
+if(k=="scanning")status("Scanning…","This takes 12 seconds.",true);
+else if(k=="btoff")status("Bluetooth is off","Turn it on, then scan again.");
+else if(k=="denied")status("Permission needed","Allow Nearby devices. If no popup appears: Settings, Apps, Glow Strips, Permissions.");
+else if(k=="ready")scan(all);
+else status(n?"Found "+n+(n>1?" devices":" device"):"No strips found",n?"Tap one below to connect.":"Try the steps under Can’t find it.")}
+function found(a,n){if(hits[a])return;hits[a]=1;status("Found "+Object.keys(hits).length+", still scanning…","Tap one to connect.",true);
+let b=btn("hits",n+" ("+a.slice(-5)+")",()=>{if(!D[a]){D[a]={n:n+" "+a.slice(-5)};save()}t=a;join(a);b.textContent="Added to saved strips"});b.className="dev"}
+function state(a,s){if(D[a]){D[a].s=s;if(s=="unsupported")note("That device isn’t a supported strip.");list()}}
 function note(m){$("msg").textContent=m}
 function rename(){if(t!="all"&&$("nm").value.trim()){D[t].n=$("nm").value.trim();save();list()}}
 function forget(){if(t!="all"){A.disconnect(t);delete D[t];t="all";save();list()}}
-function run(f,b){last=f;document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.className="");if(b)b.className="on";f()}
+function run(f,b){last=f;document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.classList.remove("on"));if(b)b.classList.add("on");f()}
 function again(){last&&last()}
 function paint(){run(()=>{let h=$("col").value,n=parseInt(h.slice(1),16);document.body.style.setProperty("--c",h);A.color(t,n>>16,n>>8&255,n&255,+$("br").value)})}
-["#ff0000","#ff7a00","#ffd000","#00ff3c","#00e5ff","#0033ff","#8b00ff","#ff0080","#ffffff","#ffb46b"].forEach(c=>{btn("sw","",()=>{$("col").value=c;paint()}).style.cssText="background:"+c+";width:44px;height:44px"});
+["#ff0000","#ff7a00","#ffd000","#00ff3c","#00e5ff","#0033ff","#8b00ff","#ff0080","#ffffff","#ffb46b"].forEach(c=>{{let b=btn("sw","",()=>{$("col").value=c;paint()});b.style.background=c;b.setAttribute("aria-label",c)}});
 ["7 color jump","RGB jump","7 color fade","RGB fade","Red pulse","Green pulse","Blue pulse","Yellow pulse","Cyan pulse","Purple pulse","White pulse","Red + green","Red + blue","Green + blue","7 color strobe","RGB strobe","Red strobe","Green strobe","Blue strobe","Yellow strobe","Cyan strobe","Purple strobe","White strobe"].forEach((n,i)=>btn("fx",n,b=>run(()=>A.scene(t,i,+$("sp").value,+$("br").value),b)));
 [1,2,3,4].forEach(i=>btn("dm","Style "+i,b=>run(()=>A.rhythm(t,i,Math.max(1,Math.round(8-$("sp").value*7/100))),b)));
 ["Beat jump","Color flow","Volume meter"].forEach((n,i)=>btn("pm",n,b=>run(()=>A.mic(t,i+1,+$("se").value),b)));
 btn("pm","Stop",()=>{last=null;A.mic(t,0,0);paint()});
 [15,30,60,0].forEach(m=>btn("tm",m?m+" min":"Cancel",()=>{clearTimeout(timer);if(m){let w=t;timer=setTimeout(()=>A.power(w,false),m*6e4);note("Lights turn off in "+m+" minutes if the app stays open.")}else note("Timer cancelled.")}));
 list();setTimeout(()=>{for(let a in D)join(a)},1500);
+function tab(i){for(let k=0;k<4;k++){$("s"+k).className=k==i?"show":"";$("nav").children[k].className=k==i?"on":""}scrollTo(0,0)}
+["Strips","Color","Effects","Rhythm"].forEach((n,i)=>btn("nav",n,()=>tab(i)));tab(0);
 </script>

@@ -54,18 +54,23 @@ public class Main extends Activity {
   void js(final String fn,final String a,final String v){ h.post(new Runnable(){public void run(){
     web.evaluateJavascript(fn+"("+JSONObject.quote(a)+","+JSONObject.quote(v)+")",null); }}); }
 
+  boolean showAll, scanning;
+  Runnable stopScan = new Runnable(){public void run(){ if(!scanning) return; scanning=false; try{bt.getBluetoothLeScanner().stopScan(scanCb);}catch(Exception e){} js("scanState","done",""); }};
+
   ScanCallback scanCb = new ScanCallback(){ public void onScanResult(int type,ScanResult r){
     String n=r.getScanRecord()==null?null:r.getScanRecord().getDeviceName();
-    if(n!=null&&(n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) js("found",r.getDevice().getAddress(),n);
+    if(n!=null&&(showAll||n.startsWith("KS")||n.toLowerCase().contains("keepsmile"))) js("found",r.getDevice().getAddress(),n);
   }};
 
   class Bridge {
-    @JavascriptInterface public void scan(){ h.post(new Runnable(){public void run(){
-      if(bt==null||!bt.isEnabled()||bt.getBluetoothLeScanner()==null){ js("note","Turn on Bluetooth, then scan again.",""); return; }
-      try{ final BluetoothLeScanner sc=bt.getBluetoothLeScanner(); sc.startScan(scanCb); js("note","Scanning for 8 seconds. Keep Location on.","");
-        h.postDelayed(new Runnable(){public void run(){ try{sc.stopScan(scanCb);}catch(Exception e){} js("note","Scan finished.","");}},8000);
-      }catch(SecurityException e){ ask(); }
+    @JavascriptInterface public void scan(final boolean all){ h.post(new Runnable(){public void run(){
+      if(!granted("BLUETOOTH_SCAN")||!granted("BLUETOOTH_CONNECT")){ js("scanState","denied",""); ask(); return; }
+      if(bt==null||!bt.isEnabled()||bt.getBluetoothLeScanner()==null){ js("scanState","btoff",""); return; }
+      h.removeCallbacks(stopScan); stopScan.run(); showAll=all; scanning=true; js("scanState","scanning","");
+      bt.getBluetoothLeScanner().startScan(null,new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),scanCb);
+      h.postDelayed(stopScan,12000);
     }});}
+    @JavascriptInterface public void settings(){ startActivity(new android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); }
     @JavascriptInterface public void connect(final String a){ h.post(new Runnable(){public void run(){
       if(strips.containsKey(a)||bt==null) return;
       try{ Strip s=new Strip(); s.addr=a; strips.put(a,s);
@@ -95,7 +100,7 @@ public class Main extends Activity {
 
   void stopMic(){ listening=false; micThread=null; }
   void startMic(final String t,final int mode,final int sens){
-    if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ ask(); return; }
+    if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){ requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},2); return; }
     listening=true;
     micThread=new Thread(){ public void run(){
       int n=Math.max(AudioRecord.getMinBufferSize(44100,16,2),7056);
@@ -121,14 +126,20 @@ public class Main extends Activity {
     micThread.start();
   }
 
-  void ask(){ List<String> p=new ArrayList<String>(Arrays.asList("android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.RECORD_AUDIO"));
-    if(Build.VERSION.SDK_INT>=31){ p.add("android.permission.BLUETOOTH_SCAN"); p.add("android.permission.BLUETOOTH_CONNECT"); }
-    requestPermissions(p.toArray(new String[0]),1); }
-
+  boolean granted(String p){ return checkSelfPermission("android.permission."+p)==0; }
+  void ask(){ requestPermissions(new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"},1); }
+  public void onRequestPermissionsResult(int code,String[] p,int[] r){
+    if(code==1) js("scanState",granted("BLUETOOTH_SCAN")&&granted("BLUETOOTH_CONNECT")?"ready":"denied","");
+    else js("note",granted("RECORD_AUDIO")?"Mic allowed. Tap the rhythm again.":"Phone rhythm needs the microphone permission.","");
+  }
   protected void onCreate(Bundle x){ super.onCreate(x);
     bt=BluetoothAdapter.getDefaultAdapter();
     web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
-    web.addJavascriptInterface(new Bridge(),"A"); web.loadUrl("file:///android_asset/ui.html"); setContentView(web); ask(); h.post(pump);
+    web.addJavascriptInterface(new Bridge(),"A"); web.loadUrl("file:///android_asset/ui.html"); setContentView(web);
+    web.setBackgroundColor(0xFF17132B);
+    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(0xFF17132B);
+    root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener(){ public android.view.WindowInsets onApplyWindowInsets(android.view.View v,android.view.WindowInsets i){
+      v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i; }}); h.post(pump);
   }
   protected void onPause(){ super.onPause(); if(listening){ stopMic(); js("note","Phone rhythm stopped because you left the app.",""); } }
   protected void onDestroy(){ super.onDestroy(); h.removeCallbacksAndMessages(null); for(Strip s:strips.values()) if(s.g!=null) s.g.close(); }
