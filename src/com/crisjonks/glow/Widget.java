@@ -49,18 +49,12 @@ public class Widget extends AppWidgetProvider {
       v.setImageViewBitmap(id(c,"id","name"),label(c,s==null?"Strip removed":s.optString("n","Strip"),wd-(wd<220?92:140),p.getInt("q"+addr,0)));
       // small widgets drop the header and put power in the first circle, so everything gets bigger
       boolean small=ht<110||wd<180;
-      int cols, rows;
-      if(small){
-        // two fewer than would fit, so each circle is bigger
-        cols=Math.max(1,(wd-12)/52); rows=Math.max(1,(ht-12)/52);
-        if(cols>=rows) cols=Math.max(1,Math.min(6,cols-2)); else rows=Math.max(1,Math.min(6,rows-2));
-        if(cols>=rows) rows=Math.min(rows,Math.max(1,(ht-12)/64)); else cols=Math.min(cols,Math.max(1,(wd-12)/64));
-        if(cols*rows<2){ if(wd>=ht) cols=2; else rows=2; }
-      }else{
-        // circles grow with the widget instead of only multiplying
-        int size=(int)Math.max(48,Math.min(64,Math.sqrt((wd-32)*(ht-72)/12.0)));
-        cols=Math.max(3,Math.min(8,(wd-32)/size)); rows=Math.max(1,Math.min(4,(ht-72)/size));
-      }
+      // pick a comfortable circle size for this area, then fit the grid to it
+      float aw=wd-(small?12:32), ah=ht-(small?12:80);
+      double size=small?68:Math.max(48,Math.min(64,Math.sqrt(aw*ah/10)));
+      int cols=Math.max(1,Math.min(8,Math.min((int)Math.round(aw/size),(int)(aw/40))));
+      int rows=Math.max(1,Math.min(5,Math.min((int)Math.round(ah/size),(int)(ah/40))));
+      if(cols*rows<2){ if(wd>=ht) cols=2; else rows=2; }
       int root=id(c,"id","root"), pad=(int)((small?6:16)*c.getResources().getDisplayMetrics().density), extra=small?1:0;
       v.setViewPadding(root,pad,pad,pad,pad); v.setViewVisibility(id(c,"id","head"),small?8:0);
       v.setOnClickPendingIntent(root,tap(c,addr,"bg",0));
@@ -77,7 +71,7 @@ public class Widget extends AppWidgetProvider {
         for(int k=i;k<i+cols;k++){
           RemoteViews d=new RemoteViews(c.getPackageName(),id(c,"layout","swatch")); int view=id(c,"id","c");
           if(small&&k==0){ d.setImageViewBitmap(view,powerDot(c,on)); d.setContentDescription(view,on?"Turn off":"Turn on"); d.setOnClickPendingIntent(view,send(c,addr,on?"off":"on",0)); }
-          else if(k<n&&k-extra<list.size()){ int col=Color.parseColor(list.get(k-extra)); d.setInt(view,"setColorFilter",col); d.setOnClickPendingIntent(view,tap(c,addr,"c",col)); }
+          else if(k<n&&k-extra<list.size()){ int col=Color.parseColor(list.get(k-extra)); d.setImageViewBitmap(view,swatch(col,p.getInt("sel"+addr,0)==col)); d.setOnClickPendingIntent(view,tap(c,addr,"c",col)); }
           else d.setViewVisibility(view,4);
           row.addView(id(c,"id","row"),d);
         }
@@ -99,6 +93,14 @@ public class Widget extends AppWidgetProvider {
     d.setTint(c.getColor(on?android.R.color.system_accent1_800:android.R.color.system_accent2_100)); d.setBounds(s/4,s/4,s*3/4,s*3/4); d.draw(cv);
     return b;
   }
+  // the chosen colour gets a white ring, with a dark gap so it shows on white too
+  static android.graphics.Bitmap swatch(int col,boolean chosen){
+    android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(80,80,android.graphics.Bitmap.Config.ARGB_8888);
+    android.graphics.Canvas cv=new android.graphics.Canvas(b); android.graphics.Paint pt=new android.graphics.Paint(1);
+    if(chosen){ pt.setColor(Color.WHITE); cv.drawCircle(40,40,40,pt); pt.setColor(0xFF111111); cv.drawCircle(40,40,34,pt); }
+    pt.setColor(col); cv.drawCircle(40,40,chosen?30:40,pt); return b;
+  }
+  static void select(Context c,String addr,int col){ if(prefs(c).getInt("sel"+addr,0)==col) return; prefs(c).edit().putInt("sel"+addr,col).apply(); all(c); }
   static PendingIntent send(Context c,String addr,String cmd,int col){
     Intent i=new Intent(c,Send.class).setData(Uri.parse("glow://"+addr+"/"+cmd+"/"+col)).putExtra("a",addr).putExtra("cmd",cmd).putExtra("col",col);
     return PendingIntent.getForegroundService(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);

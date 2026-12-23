@@ -119,17 +119,17 @@ public class Main extends Activity {
       for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();}
         put(s,"p",s.old?b(0x7E,4,4,on?0xF0:0x10,1,on?1:0,255,0,0xEF):b(0x5B,on?0xF0:0x0F,0,0xB5)); }
     }});}
-    @JavascriptInterface public void color(final String t,final int r,final int g,final int bl,final int br){ h.post(new Runnable(){public void run(){ stopFor(t); rgb(t,r,g,bl,br); }});}
-    @JavascriptInterface public void scene(final String t,final int i,final int speed,final int br){ h.post(new Runnable(){public void run(){ stopFor(t);
+    @JavascriptInterface public void color(final String t,final int r,final int g,final int bl,final int br){ h.post(new Runnable(){public void run(){ stopFor(t); rgb(t,r,g,bl,br); for(Strip s:targets(t)) Widget.select(Main.this,s.addr,Color.rgb(r,g,bl)); }});}
+    @JavascriptInterface public void scene(final String t,final int i,final int speed,final int br){ h.post(new Runnable(){public void run(){ for(Strip s:targets(t)) Widget.select(Main.this,s.addr,0); stopFor(t);
       for(Strip s:targets(t)){
         if(s.old){ put(s,"c",b(0x7E,5,3,128+(i%6),3,255,255,0,0xEF)); put(s,"sp",b(0x7E,4,2,speed,255,255,255,0,0xEF)); }
         else put(s,"c",b(0x5C,0,128+i,speed,br,0,0xC5));
       }
     }});}
-    @JavascriptInterface public void rhythm(final String t,final int type,final int speed){ h.post(new Runnable(){public void run(){ stopFor(t);
+    @JavascriptInterface public void rhythm(final String t,final int type,final int speed){ h.post(new Runnable(){public void run(){ for(Strip s:targets(t)) Widget.select(Main.this,s.addr,0); stopFor(t);
       for(Strip s:targets(t)) put(s,"c",s.old?b(0x7E,10,type-1,8-speed,0xA5):b(0x5A,10,0xF0,type,speed,1,0xA5));
     }});}
-    @JavascriptInterface public void mic(final String t,final int mode,final int sens){ h.post(new Runnable(){public void run(){
+    @JavascriptInterface public void mic(final String t,final int mode,final int sens){ h.post(new Runnable(){public void run(){ for(Strip s:targets(t)) Widget.select(Main.this,s.addr,0);
       stopMic(); if(mode>0) startMic(t,mode,sens); }});}
   }
 
