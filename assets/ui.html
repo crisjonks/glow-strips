@@ -53,6 +53,16 @@ h1{font-size:44px;font-weight:800;letter-spacing:-.5px}h2,.card h2{font-size:18p
 body{padding-left:16px;padding-right:16px}.card{padding:20px;border-radius:28px;margin-bottom:8px}.card+.card{margin-top:0}h1{margin:24px 8px 16px}h2{margin:28px 12px 12px}.card h2{margin:0 0 12px}
 .grid{gap:12px}.sq{gap:14px}.sq button{border-radius:20px}#top{padding:10px 16px 10px 10px}#chips{padding:12px}#chips button{border-radius:16px;padding:8px 16px}#fx{gap:12px}#fx button{border-radius:24px;padding:16px}
 input[type=text],input[type=number]{border-radius:12px}#devs:empty{display:none}#edit{margin-top:8px}.duo{gap:12px;margin-top:16px}summary{padding:14px;margin-top:16px}dialog{padding:24px}
+:root{--line:color-mix(in srgb,var(--p) 34%,transparent)}
+#scenes button,.duo button,summary,input[type=text],input[type=number]{border:1.5px solid var(--line)}#scenes button{border-radius:14px;background:color-mix(in srgb,var(--p) 8%,transparent);padding:10px 16px}#scenes svg{color:var(--p)}.sq .add{border:1.5px dashed var(--line);color:var(--p)}#sw1{border-color:var(--line)}
+#status{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;padding:14px 16px;border-radius:20px;background:var(--s2);color:var(--on);font-size:14px;text-align:center}#status:empty{display:none}
+#status.busy::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--p);animation:spin .8s linear infinite}
+#snack{position:fixed;left:16px;right:16px;bottom:calc(92px + var(--nb,0px));z-index:4;background:var(--on);color:var(--bg);border-radius:12px;padding:14px 16px;font-size:14px;animation:in .25s cubic-bezier(.2,0,0,1)}
+.sq button{transition:border-radius .3s cubic-bezier(.2,0,0,1),box-shadow .2s,transform .12s}.sq button:active{transform:scale(.92)}.sq button.sel{border-radius:50%;box-shadow:0 0 0 3px var(--s1),0 0 0 5.5px #fff}
+#dot{transition:left .3s cubic-bezier(.2,0,0,1),top .3s cubic-bezier(.2,0,0,1),background .2s}#wheel:active #dot{transition:none}
+.page.show,#hits .dev{animation:in .3s cubic-bezier(.2,0,0,1)}nav button.on svg{animation:pill .3s cubic-bezier(.2,0,0,1)}dialog[open]{animation:pop .25s cubic-bezier(.2,0,0,1)}#chips:not([hidden]){animation:drop .22s cubic-bezier(.2,0,0,1)}
+@keyframes spin{to{transform:rotate(1turn)}}@keyframes in{from{opacity:0;transform:translateY(10px)}}@keyframes pill{from{transform:scaleX(.6);opacity:.4}}@keyframes pop{from{opacity:0;transform:scale(.92)}}@keyframes drop{from{opacity:0;clip-path:inset(0 0 100% 0 round 28px)}to{clip-path:inset(0 0 0 0 round 28px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div id="bar"><div id="top"><button id="now" aria-expanded="false" onclick="drop($('chips').hidden)"></button><button id="sw1" role="switch" aria-label="Power" onclick="toggle()"><i></i></button></div><div id="chips" hidden></div></div>
 <dialog id="q"><p id="qmsg" style="margin:0 0 20px"></p><form method="dialog" style="gap:8px"><button>Cancel</button><button class="fill main" onclick="yes()">Delete</button></form></dialog>
@@ -72,7 +82,7 @@ input[type=text],input[type=number]{border-radius:12px}#devs:empty{display:none}
 <div id="edit" class="card"><div class="line" style="margin-top:16px"><input type="text" id="nm" maxlength="20" oninput="if(this.value.length>20)this.value=this.value.slice(0,20)" placeholder="New name (20 max)"><button class="fill" onclick="rename()">Save</button></div><div class="grid" id="icons"></div>
 <div class="duo"><button data-i="zap" onclick="blink()">Identify</button><button data-i="trash-2" onclick="forget()">Forget</button></div></div>
 <details><summary>I can’t find my strip</summary><small>Plug it in, turn Bluetooth on, stand close and close the Keepsmile app on every phone. No pairing needed.</small><button onclick="scan(true)">Show all Bluetooth devices</button></details></section>
-<nav id="nav"></nav>
+<nav id="nav"></nav><div id="snack" role="status" hidden></div>
 <script src="icons.js"></script>
 <script>
 const $=i=>document.getElementById(i),load=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}};
@@ -108,7 +118,7 @@ function theme(){try{let c=JSON.parse(A.theme());for(let k in c)document.documen
 addEventListener("pointerdown",e=>{let b=e.target.closest("button,summary");if(!b||b.id=="sw1"||b.disabled)return;let q=b.getBoundingClientRect(),d=Math.max(q.width,q.height)*2,r=document.createElement("span");r.className="rip";r.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-q.left-d/2}px;top:${e.clientY-q.top-d/2}px`;b.append(r);r.animate([{transform:"scale(0)"},{transform:"scale(1)"}],350);setTimeout(()=>r.remove(),400)});
 function resume(){theme();try{Object.assign(O,JSON.parse(A.states()));delete O.all;sw()}catch(e){}Object.keys(D).filter(a=>D[a].s!="on").forEach((a,k)=>setTimeout(()=>D[a]&&D[a].s!="on"&&join(a),k*900))}
 function scan(x){all=!!x;H={};$("hits").innerHTML="";A.scan(all)}
-function scanState(k){let n=Object.keys(H).length;$("go").disabled=k=="scanning";if(k=="granted")return resume();if(k=="ready")return scan(all);
+function scanState(k){let n=Object.keys(H).length;$("go").disabled=k=="scanning";$("status").classList.toggle("busy",k=="scanning");if(k=="granted")return resume();if(k=="ready")return scan(all);
 $("status").textContent=k=="scanning"?"Scanning…":k=="btoff"?"Bluetooth is off.":k=="denied"?"Allow Nearby devices in app settings.":n?"":"No strips found."}
 function found(a,n){if(H[a])return;let row=el("div","hits","dev");btn(row,n+" "+a.slice(-5),()=>{if(!D[a])D[a]={n:n.slice(0,20)};save();t=a;join(a);list();row.remove()},"plus","");H[a]=el("span",row)}
 function rename(){let v=$("nm").value.trim();if(D[t]&&v){D[t].n=v.slice(0,20);$("nm").value="";save();list()}}
@@ -118,9 +128,12 @@ function ready(){let ok=Object.keys(D).some(a=>(t=="all"||t==a)&&D[a].s=="on");i
 function apply(a,d,br=+$("br").value,sp=+$("sp").value){if(d.c){let n=parseInt(d.c.slice(1),16);A.color(a,n>>16,n>>8&255,n&255,br)}else if(d.fx!=null)A.scene(a,d.fx,sp,br);else if(d.dm)A.rhythm(a,d.dm,Math.max(1,Math.round(8-sp*7/100)));else A.mic(a,d.pm,+$("se").value)}
 function run(d,b){if(!ready())return;if(!isOn())power(t,true);if(t=="all")L={};L[t]=d;if(b){document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.classList.remove("on"));b.classList.add("on")}apply(t,d)}
 function again(){L[t]&&apply(t,L[t])}
-function scenes(){$("scenes").innerHTML="";S.forEach((q,k)=>{let b=btn("scenes","Scene "+(k+1),()=>{let n=0;for(let a in q.s){if(a!="all"&&!(D[a]&&D[a].s=="on"))continue;power(a,true);apply(a,q.s[a],q.br,q.sp);n++}L={...q.s};note(n?"":"Those strips are offline.")},"sparkles");b.oncontextmenu=e=>{e.preventDefault();ask("Delete Scene "+(k+1)+"?",()=>{S.splice(k,1);save();scenes()})}});
-btn("scenes","Save current",()=>{let q=Object.fromEntries(Object.entries(L).filter(e=>!e[1].pm));if(!Object.keys(q).length)return note("Pick a colour or effect first.");S.push({s:q,br:+$("br").value,sp:+$("sp").value});save();scenes();note("Scene saved. Hold it to delete.")},"plus")}
-function show(c){cur=c;localStorage.cur=c;document.body.style.setProperty("--c",c);let n=parseInt(c.slice(1),16);$("hex").value=c.toUpperCase();$("r").value=n>>16;$("g").value=n>>8&255;$("b").value=n&255}
+function scenes(){$("scenes").innerHTML="";S.forEach((q,k)=>{let b=btn("scenes","Scene "+(k+1),()=>{let n=0;for(let a in q.s){if(a!="all"&&!(D[a]&&D[a].s=="on"))continue;power(a,true);apply(a,q.s[a],q.br,q.sp);n++}L={...q.s};note(n?"":"Those strips are offline.")},"scene");b.oncontextmenu=e=>{e.preventDefault();ask("Delete Scene "+(k+1)+"?",()=>{S.splice(k,1);save();scenes()})}});
+btn("scenes","Save current",()=>{let q=Object.fromEntries(Object.entries(L).filter(e=>!e[1].pm));if(!Object.keys(q).length)return note("Pick a colour or effect first.");S.push({s:q,br:+$("br").value,sp:+$("sp").value});save();scenes();toast("Scene saved. Hold it to delete.")},"plus")}
+function mark(){document.querySelectorAll("#sw button,#favs button").forEach(b=>b.classList.toggle("sel",b.dataset.c==cur))}
+function dot(n){let r=n>>16,g=n>>8&255,b=n&255,m=Math.max(r,g,b),d=m-Math.min(r,g,b),h=!d?0:m==r?((g-b)/d+6)%6:m==g?(b-r)/d+2:(r-g)/d+4,s=m?d/m:0,a=h*Math.PI/3;$("dot").style.left=50+50*s*Math.cos(a)+"%";$("dot").style.top=50+50*s*Math.sin(a)+"%"}
+let snackT;function toast(m){clearTimeout(snackT);let s=$("snack");s.textContent=m;s.hidden=false;snackT=setTimeout(()=>s.hidden=true,2800)}
+function show(c){cur=c;localStorage.cur=c;document.body.style.setProperty("--c",c);let n=parseInt(c.slice(1),16);$("hex").value=c.toUpperCase();$("r").value=n>>16;$("g").value=n>>8&255;$("b").value=n&255;dot(n);mark()}
 function color(c){show(c);run({c:c})}
 const hx=v=>Math.max(0,Math.min(255,Math.round(+v||0))).toString(16).padStart(2,"0");
 function useHex(){let v=$("hex").value.trim().replace("#","");if(/^[0-9a-f]{3}$/i.test(v))v=v.replace(/./g,"$&$&");if(!/^[0-9a-f]{6}$/i.test(v))return note("Hex looks like #FF4D8D.");color("#"+v.toLowerCase())}
@@ -130,8 +143,8 @@ function bright(){clearTimeout(later);later=setTimeout(again,Math.max(0,70-(Date
 function pick(e){let q=$("wheel").getBoundingClientRect(),R=q.width/2,x=e.clientX-q.left-R,y=e.clientY-q.top-R,d=Math.min(1,Math.hypot(x,y)/R),a=Math.atan2(y,x),h=(a*180/Math.PI+360)%360;
 $("dot").style.left=50+50*d*Math.cos(a)+"%";$("dot").style.top=50+50*d*Math.sin(a)+"%";let f=n=>{let k=(n+h/60)%6;return hx(255*(1-d*Math.max(0,Math.min(k,4-k,1))))};color("#"+f(5)+f(3)+f(1))}
 $("wheel").onpointerdown=e=>{$("wheel").setPointerCapture(e.pointerId);pick(e)};$("wheel").onpointermove=e=>{if(e.buttons)pick(e)};
-function swatch(p,c){let b=btn(p,"",()=>color(c),"","");b.style.background=c;b.setAttribute("aria-label",c);return b}
-function favs(){$("favs").innerHTML="";F.forEach((c,k)=>swatch("favs",c).oncontextmenu=e=>{e.preventDefault();ask("Delete this favourite?",()=>{F.splice(k,1);save();favs()})});btn("favs","",()=>{if(!F.includes(cur)){F.push(cur);save();favs()}},"plus","add").setAttribute("aria-label","Save current colour")}
+function swatch(p,c){let b=btn(p,"",()=>color(c),"","");b.style.background=c;b.dataset.c=c;b.setAttribute("aria-label",c);return b}
+function favs(){$("favs").innerHTML="";F.forEach((c,k)=>swatch("favs",c).oncontextmenu=e=>{e.preventDefault();ask("Delete this favourite?",()=>{F.splice(k,1);save();favs()})});btn("favs","",()=>{if(!F.includes(cur)){F.push(cur);save();favs()}},"plus","add").setAttribute("aria-label","Save current colour");mark()}
 ["#ff0000","#ff3b00","#ff7a00","#ffb000","#ffe000","#aaff00","#00ff3c","#00ff99","#00ffd5","#00e5ff","#0099ff","#0033ff","#3b00ff","#8b00ff","#d000ff","#ff00c8","#ff0080","#ff6b8a","#ffffff","#cfe4ff","#fff1d0","#ffd29a","#ff9a3c","#ff6a1a"].forEach(c=>swatch("sw",c));
 const R="#ff1f2d",G="#12c43c",B="#1746ff",Y="#ffd000",C="#00cfe8",P="#a21cff",W="#d8d8d8",seven=[R,G,B,Y,C,P,W],rgb=[R,G,B],one=[["Red",R],["Green",G],["Blue",B],["Yellow",Y],["Cyan",C],["Purple",P],["White",W]];
 [["7 colour jump",seven,"jump"],["RGB jump",rgb,"jump"],["7 colour fade",seven,"fade"],["RGB fade",rgb,"fade"],...one.map(q=>[q[0]+" pulse",[q[1],"#000"],"fade"]),["Red and green",[R,G],"fade"],["Red and blue",[R,B],"fade"],["Green and blue",[G,B],"fade"],["7 colour strobe",seven,"strobe"],["RGB strobe",rgb,"strobe"],...one.map(q=>[q[0]+" strobe",[q[1]],"strobe"])]
