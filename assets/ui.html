@@ -48,6 +48,8 @@ body{background:color-mix(in srgb,var(--bg) 70%,#000)}h1{font-size:36px;margin:2
 #dm button,#pm button,#tm button{min-height:64px;border-radius:20px}#dm button.on,#pm button.on{background:var(--p);color:var(--op);border-radius:32px}
 #fx button{border-radius:24px}button{transition:border-radius .2s}
 #go{width:100%;min-height:56px;border-radius:20px;font-size:16px;margin-bottom:4px}nav{background:var(--s1)}
+body{padding-bottom:calc(104px + var(--nb,0px))}nav{height:calc(80px + var(--nb,0px));padding-bottom:var(--nb,0px)}
+h1{font-size:44px;font-weight:800;letter-spacing:-.5px}h2,.card h2{font-size:18px;font-weight:700}nav button{font-weight:600}nav button.on{font-weight:800}#now{font-weight:700}button{font-weight:600}
 </style>
 <div id="bar"><div id="top"><button id="now" aria-expanded="false" onclick="drop($('chips').hidden)"></button><button id="sw1" role="switch" aria-label="Power" onclick="toggle()"><i></i></button></div><div id="chips" hidden></div></div>
 <dialog id="pop"><p id="pmsg"></p><form method="dialog"><button class="wide">OK</button></form></dialog>

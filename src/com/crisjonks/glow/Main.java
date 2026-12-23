@@ -71,11 +71,12 @@ public class Main extends Activity {
   String hex(String n){ return String.format("#%06X",0xFFFFFF&getColor(getResources().getIdentifier("system_"+n,"color","android"))); }
   String mix(int a,int b,float f){ return String.format("#%02X%02X%02X",(int)(Color.red(a)*(1-f)+Color.red(b)*f),(int)(Color.green(a)*(1-f)+Color.green(b)*f),(int)(Color.blue(a)*(1-f)+Color.blue(b)*f)); }
 
+  int navDp;
   class Bridge {
     // Material You: hand the wallpaper palette to the page
     @JavascriptInterface public String theme(){
       String[][] m={{"p","accent1_200"},{"op","accent1_800"},{"pc","accent1_700"},{"opc","accent1_100"},{"sc","accent2_700"},{"osc","accent2_100"},{"bg","neutral1_900"},{"on","neutral1_100"},{"onv","neutral2_200"},{"ol","neutral2_400"}};
-      StringBuilder o=new StringBuilder("{");
+      StringBuilder o=new StringBuilder("{\"nb\":\""+navDp+"px\",");
       for(String[] x:m) o.append('"').append(x[0]).append("\":\"").append(hex(x[1])).append("\",");
       int bg=Color.parseColor(hex("neutral1_900")), tint=Color.parseColor(hex("accent1_200"));
       return o.append("\"s1\":\"").append(mix(bg,tint,.06f)).append("\",\"s2\":\"").append(mix(bg,tint,.1f)).append("\",\"s3\":\"").append(mix(bg,tint,.16f)).append("\"}").toString();
@@ -165,10 +166,13 @@ public class Main extends Activity {
     bt=BluetoothAdapter.getDefaultAdapter();
     web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
     web.addJavascriptInterface(new Bridge(),"A"); web.loadUrl("file:///android_asset/ui.html"); setContentView(web);
-    web.setBackgroundColor(Color.parseColor(hex("neutral1_900")));
-    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(Color.parseColor(hex("neutral1_900")));
+    web.setBackgroundColor(Color.parseColor(mix(Color.parseColor(hex("neutral1_900")),Color.BLACK,.3f)));
+    android.widget.FrameLayout root=(android.widget.FrameLayout)findViewById(android.R.id.content); root.setBackgroundColor(Color.parseColor(mix(Color.parseColor(hex("neutral1_900")),Color.BLACK,.3f)));
     root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener(){ public android.view.WindowInsets onApplyWindowInsets(android.view.View v,android.view.WindowInsets i){
-      v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i; }}); h.post(pump);
+      android.graphics.Insets s=i.getInsets(android.view.WindowInsets.Type.systemBars()), ime=i.getInsets(android.view.WindowInsets.Type.ime());
+      v.setPadding(s.left,s.top,s.right,ime.bottom);
+      navDp=ime.bottom>0?0:Math.round(s.bottom/getResources().getDisplayMetrics().density);
+      web.evaluateJavascript("document.documentElement.style.setProperty('--nb','"+navDp+"px')",null); return i; }}); h.post(pump);
   }
   public void onBackPressed(){ if(timers.isEmpty()) super.onBackPressed(); else moveTaskToBack(true); }
   protected void onResume(){ super.onResume(); if(web!=null) web.evaluateJavascript("window.resume&&resume()",null); }
