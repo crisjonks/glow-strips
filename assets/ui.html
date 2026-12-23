@@ -69,7 +69,7 @@ input[type=text],input[type=number]{border-radius:12px}#devs:empty{display:none}
 <section class="page"><h1>Settings</h1><div class="row"><button class="fill main" id="go" data-i="radar" onclick="scan()">Scan</button><button data-i="bluetooth" onclick="A.settings()">Bluetooth</button></div>
 <small id="status"></small><div id="hits"></div>
 <h2>Your strips</h2><div class="card" id="devs"></div>
-<div id="edit" class="card"><div class="line" style="margin-top:16px"><input type="text" id="nm" maxlength="20" placeholder="New name"><button class="fill" onclick="rename()">Save</button></div><div class="grid" id="icons"></div>
+<div id="edit" class="card"><div class="line" style="margin-top:16px"><input type="text" id="nm" maxlength="20" oninput="if(this.value.length>20)this.value=this.value.slice(0,20)" placeholder="New name (20 max)"><button class="fill" onclick="rename()">Save</button></div><div class="grid" id="icons"></div>
 <div class="duo"><button data-i="zap" onclick="blink()">Identify</button><button data-i="trash-2" onclick="forget()">Forget</button></div></div>
 <details><summary>I can’t find my strip</summary><small>Plug it in, turn Bluetooth on, stand close and close the Keepsmile app on every phone. No pairing needed.</small><button onclick="scan(true)">Show all Bluetooth devices</button></details></section>
 <nav id="nav"></nav>
@@ -77,7 +77,7 @@ input[type=text],input[type=number]{border-radius:12px}#devs:empty{display:none}
 <script>
 const $=i=>document.getElementById(i),load=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}};
 let D=load("d",{}),F=load("f",[]),S=load("s",[]),T={},L={},H={},Q={},t="all",all=false,cur=localStorage.cur||"#ff4d8d",sent=0,later;
-for(let a in D){delete D[a].s;delete D[a].q}
+for(let a in D){D[a].n=String(D[a].n).slice(0,20);delete D[a].s;delete D[a].q}
 function el(tag,p,cls){let e=document.createElement(tag);if(cls)e.className=cls;(p.append?p:$(p)).append(e);return e}
 function set(e,icon,text){e.innerHTML=I[icon]||"";if(text)e.append(text)}
 function btn(p,text,f,icon,cls="fill"){let b=el("button",p,cls);set(b,icon,text);b.onclick=()=>f(b);return b}
@@ -95,13 +95,14 @@ function bars(p,q){let s=el("span",p,"bars"),n=q==null?0:q>-60?4:q>-70?3:q>-80?2
 function tab(n){document.querySelectorAll(".page").forEach((p,k)=>{p.classList.toggle("show",k==n);let q=$("nav").children[k],i=q.dataset.i;q.classList.toggle("on",k==n);set(q,k==n?i+"_f":i,q.textContent)});scrollTo(0,0)}
 function drop(o){$("chips").hidden=!o;$("now").setAttribute("aria-expanded",o)}
 addEventListener("pointerdown",e=>{if(!e.target.closest("#bar"))drop(false)});
-function list(){localStorage.sel=t;$("chips").innerHTML=$("devs").innerHTML="";set($("now"),icon(t),t=="all"?"All strips":name(t));sw();let ids=Object.keys(D);
+function topBars(){let old=$("now").querySelector(".bars");if(old)old.remove();if(D[t]){bars($("now"),D[t].s=="on"?D[t].q:null);$("now").lastChild.style.marginLeft="4px"}}
+function list(){localStorage.sel=t;$("chips").innerHTML=$("devs").innerHTML="";set($("now"),icon(t),t=="all"?"All strips":name(t));topBars();sw();let ids=Object.keys(D);
 for(let a of ["all",...ids])btn("chips",a=="all"?"All strips":name(a),()=>{drop(false);t=a;if(a!="all"&&D[a].s!="on")join(a);list()},icon(a),t==a?"on":"");
 for(let a of ids){let s=D[a].s,row=el("div","devs","dev"+(t==a?" on":""));btn(row,name(a),()=>{t=a;if(s!="on"&&s!="wait")join(a);list()},icon(a),"");el("small",row).textContent=s=="on"?"":s=="wait"?"Connecting":"Offline";Q[a]=el("span",row);bars(Q[a],s=="on"?D[a].q:null)}
 $("edit").hidden=t=="all"||!D[t];if(D[t])[...$("icons").children].forEach(b=>b.classList.toggle("on",b.dataset.n==icon(t)));clock()}
 function join(a,retried){if(D[a].s=="wait")return;D[a].s="wait";D[a].r=!!retried;A.connect(a);list();clearTimeout(D[a].w);D[a].w=setTimeout(()=>{if(D[a]&&D[a].s=="wait"){A.disconnect(a);note("Couldn’t connect to "+D[a].n+".")}},15000)}
 function state(a,s){if(!D[a])return;let was=D[a].s;D[a].s=s;if(s=="unsupported")note("That device isn’t a supported strip.");if(s=="off"&&was=="wait"&&!D[a].r)setTimeout(()=>D[a]&&join(a,true),900);else if(s=="on")note("");list()}
-function rssi(a,v){v=+v;if(D[a]){D[a].q=v;if(Q[a]){Q[a].innerHTML="";bars(Q[a],v)}}if(H[a]){H[a].innerHTML="";bars(H[a],v)}}
+function rssi(a,v){v=+v;if(D[a]){D[a].q=v;if(Q[a]){Q[a].innerHTML="";bars(Q[a],v)}if(a==t)topBars()}if(H[a]){H[a].innerHTML="";bars(H[a],v)}}
 function theme(){try{let c=JSON.parse(A.theme());for(let k in c)document.documentElement.style.setProperty("--"+k,c[k])}catch(e){}}
 addEventListener("pointerdown",e=>{let b=e.target.closest("button,summary");if(!b||b.id=="sw1"||b.disabled)return;let q=b.getBoundingClientRect(),d=Math.max(q.width,q.height)*2,r=document.createElement("span");r.className="rip";r.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-q.left-d/2}px;top:${e.clientY-q.top-d/2}px`;b.append(r);r.animate([{transform:"scale(0)"},{transform:"scale(1)"}],350);setTimeout(()=>r.remove(),400)});
 function resume(){theme();try{Object.assign(O,JSON.parse(A.states()));delete O.all;sw()}catch(e){}Object.keys(D).filter(a=>D[a].s!="on").forEach((a,k)=>setTimeout(()=>D[a]&&D[a].s!="on"&&join(a),k*900))}
@@ -109,7 +110,7 @@ function scan(x){all=!!x;H={};$("hits").innerHTML="";A.scan(all)}
 function scanState(k){let n=Object.keys(H).length;$("go").disabled=k=="scanning";if(k=="granted")return resume();if(k=="ready")return scan(all);
 $("status").textContent=k=="scanning"?"Scanning…":k=="btoff"?"Bluetooth is off.":k=="denied"?"Allow Nearby devices in app settings.":n?"":"No strips found."}
 function found(a,n){if(H[a])return;let row=el("div","hits","dev");btn(row,n+" "+a.slice(-5),()=>{if(!D[a])D[a]={n:n.slice(0,20)};save();t=a;join(a);list();row.remove()},"plus","");H[a]=el("span",row)}
-function rename(){let v=$("nm").value.trim();if(D[t]&&v){D[t].n=v;$("nm").value="";save();list()}}
+function rename(){let v=$("nm").value.trim();if(D[t]&&v){D[t].n=v.slice(0,20);$("nm").value="";save();list()}}
 function forget(){if(D[t])ask("Forget "+D[t].n+"?",remove)}
 function remove(){if(!D[t])return;A.timer(t,0);delete T[t];delete L[t];A.disconnect(t);delete D[t];t="all";save();list()}
 function ready(){let ok=Object.keys(D).some(a=>(t=="all"||t==a)&&D[a].s=="on");if(!ok)note("Not connected. Check Settings.");return ok}

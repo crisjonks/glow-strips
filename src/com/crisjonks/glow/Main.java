@@ -19,9 +19,9 @@ public class Main extends Activity {
     LinkedHashMap<String,byte[]> q = new LinkedHashMap<String,byte[]>();
     public void onConnectionStateChange(BluetoothGatt gatt,int status,final int s){
       if(s==BluetoothProfile.STATE_CONNECTED) gatt.discoverServices();
-      else if(s==BluetoothProfile.STATE_DISCONNECTED){ gatt.close(); h.post(new Runnable(){public void run(){ if(strips.get(addr)==Strip.this){strips.remove(addr); js("state",addr,"off");} }}); }
+      else if(s==BluetoothProfile.STATE_DISCONNECTED){ gatt.close(); Widget.signal(Main.this,addr,0); h.post(new Runnable(){public void run(){ if(strips.get(addr)==Strip.this){strips.remove(addr); js("state",addr,"off");} }}); }
     }
-    public void onReadRemoteRssi(BluetoothGatt gatt,int v,int status){ if(status==0) js("rssi",addr,""+v); }
+    public void onReadRemoteRssi(BluetoothGatt gatt,int v,int status){ if(status==0){ js("rssi",addr,""+v); Widget.signal(Main.this,addr,v); } }
     public void onServicesDiscovered(BluetoothGatt gatt,int status){
       for(BluetoothGattService s:gatt.getServices()) for(BluetoothGattCharacteristic x:s.getCharacteristics()){
         String u=x.getUuid().toString().substring(4,8);

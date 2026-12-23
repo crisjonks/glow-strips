@@ -11,14 +11,22 @@ public class Widget extends AppWidgetProvider {
   static SharedPreferences prefs(Context c){ return c.getSharedPreferences("w",0); }
   static int id(Context c,String type,String n){ return c.getResources().getIdentifier(n,type,c.getPackageName()); }
   static void state(Context c,String addr,boolean on){ prefs(c).edit().putBoolean("on"+addr,on).apply(); all(c); }
+  static int level(int q){ return q==0?0:q>-60?4:q>-70?3:q>-80?2:1; }
+  static void signal(Context c,String addr,int q){ int was=prefs(c).getInt("q"+addr,0); if(level(was)==level(q)) return; prefs(c).edit().putInt("q"+addr,q).apply(); all(c); }
   // drawn as a picture because home screens ignore app fonts
-  static android.graphics.Bitmap label(Context c,String text,int dp){
+  static android.graphics.Bitmap label(Context c,String text,int dp,int q){
     float d=c.getResources().getDisplayMetrics().density;
     android.text.TextPaint t=new android.text.TextPaint(1); t.setTypeface(c.getResources().getFont(id(c,"font","gsb"))); t.setTextSize(18*d); t.setColor(c.getColor(android.R.color.system_neutral1_100));
-    int max=Math.max(1,(int)(dp*d));
-    String s=android.text.TextUtils.ellipsize(text,t,max,android.text.TextUtils.TruncateAt.END).toString();
+    int max=Math.max(1,(int)(dp*d)), room=Math.max(1,max-(int)(28*d));
+    String s=android.text.TextUtils.ellipsize(text,t,room,android.text.TextUtils.TruncateAt.END).toString();
     android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(max,(int)(28*d),android.graphics.Bitmap.Config.ARGB_8888);
-    new android.graphics.Canvas(b).drawText(s,0,20*d,t); return b;
+    android.graphics.Canvas cv=new android.graphics.Canvas(b); cv.drawText(s,0,20*d,t);
+    // signal bars just after the name, from the last reading
+    int level=q==0?0:q>-60?4:q>-70?3:q>-80?2:1; float x=t.measureText(s)+8*d;
+    android.graphics.Paint bar=new android.graphics.Paint(1);
+    for(int k=0;k<4;k++){ bar.setColor(c.getColor(k<level?android.R.color.system_accent1_200:android.R.color.system_neutral2_700));
+      cv.drawRoundRect(x+k*5*d,(20-(k+1)*3.5f)*d,x+(k*5+3)*d,20*d,d,d,bar); }
+    return b;
   }
   static void draw(Context c,int w){
     SharedPreferences p=prefs(c); String addr=p.getString("a"+w,null); if(addr==null) return;
@@ -34,16 +42,19 @@ public class Widget extends AppWidgetProvider {
       v.setOnClickPendingIntent(pw,send(c,addr,on?"off":"on",0));
       android.os.Bundle o=AppWidgetManager.getInstance(c).getAppWidgetOptions(w);
       int wd=o.getInt("appWidgetMinWidth",300), ht=o.getInt("appWidgetMaxHeight",120);
+      // exact portrait size when the home screen reports it
+      java.util.ArrayList<android.util.SizeF> sizes=o.getParcelableArrayList("appWidgetSizes");
+      if(sizes!=null&&!sizes.isEmpty()){ android.util.SizeF best=sizes.get(0); for(android.util.SizeF z:sizes) if(z.getHeight()>best.getHeight()) best=z; wd=(int)best.getWidth(); ht=(int)best.getHeight(); }
       v.setViewVisibility(id(c,"id","icon"),wd<220?8:0);
-      v.setImageViewBitmap(id(c,"id","name"),label(c,s==null?"Strip removed":s.optString("n","Strip"),wd-(wd<220?92:140)));
-      int cols=wd>=560?12:Math.max(4,Math.min(6,(wd-32)/50)), rows=ht<100?0:Math.max(1,Math.min(3,(ht-72)/50));
+      v.setImageViewBitmap(id(c,"id","name"),label(c,s==null?"Strip removed":s.optString("n","Strip"),wd-(wd<220?92:140),p.getInt("q"+addr,0)));
+      int cols=Math.max(2,Math.min(12,(wd-32)/44)), rows=ht<100?0:Math.max(1,Math.min(4,(ht-72)/48));
       JSONArray f=new JSONArray(p.getString("favs","[]"));
       // saved favourites first, then defaults for any space left
       java.util.LinkedHashSet<String> cs=new java.util.LinkedHashSet<String>();
       for(int i=0;i<f.length();i++) cs.add(f.getString(i).toLowerCase());
-      for(String x:"#ff2d55 #ff9a3c #00e5ff #8b00ff #ffffff #00ff3c #0033ff #ffe000 #ff00c8 #ff0000 #00ff99 #fff1d0".split(" ")) cs.add(x);
+      for(String x:"#ff2d55 #ff9a3c #00e5ff #8b00ff #ffffff #00ff3c #0033ff #ffe000 #ff00c8 #ff0000 #00ff99 #fff1d0 #ff3b00 #aaff00 #00ffd5 #0099ff #3b00ff #d000ff #ff0080 #ff6b8a #cfe4ff #ffd29a #ff6a1a #ffb000".split(" ")) cs.add(x);
       java.util.List<String> list=new java.util.ArrayList<String>(cs);
-      int n=Math.min(12,cols*rows), box=id(c,"id","rows");
+      int n=Math.min(24,cols*rows), box=id(c,"id","rows");
       v.removeAllViews(box);
       for(int i=0;i<n;i+=cols){
         RemoteViews row=new RemoteViews(c.getPackageName(),id(c,"layout","row"));

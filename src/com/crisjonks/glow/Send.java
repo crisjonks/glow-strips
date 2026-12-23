@@ -30,8 +30,9 @@ public class Send extends Service {
       if(--busy==0) stopSelf(); }
     void finish(){ h.postDelayed(this,300); }
     public void onConnectionStateChange(BluetoothGatt gatt,int status,int s){
-      if(s==BluetoothProfile.STATE_CONNECTED) gatt.discoverServices(); else if(s==BluetoothProfile.STATE_DISCONNECTED) h.post(this);
+      if(s==BluetoothProfile.STATE_CONNECTED){ gatt.readRemoteRssi(); h.postDelayed(new Runnable(){public void run(){ if(!done) g.discoverServices(); }},250); } else if(s==BluetoothProfile.STATE_DISCONNECTED) h.post(this);
     }
+    public void onReadRemoteRssi(BluetoothGatt gatt,int v,int status){ if(status==0) Widget.signal(Send.this,gatt.getDevice().getAddress(),v); }
     public void onServicesDiscovered(BluetoothGatt gatt,int status){
       for(BluetoothGattService s:gatt.getServices()) for(BluetoothGattCharacteristic x:s.getCharacteristics()){
         String u=x.getUuid().toString().substring(4,8);
