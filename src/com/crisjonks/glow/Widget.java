@@ -49,9 +49,18 @@ public class Widget extends AppWidgetProvider {
       v.setImageViewBitmap(id(c,"id","name"),label(c,s==null?"Strip removed":s.optString("n","Strip"),wd-(wd<220?92:140),p.getInt("q"+addr,0)));
       // small widgets drop the header and put power in the first circle, so everything gets bigger
       boolean small=ht<110||wd<180;
-      int cols=small?Math.max(1,Math.min(8,(wd-12)/52)):Math.max(2,Math.min(12,(wd-32)/44));
-      int rows=small?Math.max(1,Math.min(6,(ht-12)/52)):Math.max(1,Math.min(4,(ht-72)/48));
-      if(small&&cols*rows<2) cols=2;
+      int cols, rows;
+      if(small){
+        // two fewer than would fit, so each circle is bigger
+        cols=Math.max(1,(wd-12)/52); rows=Math.max(1,(ht-12)/52);
+        if(cols>=rows) cols=Math.max(1,Math.min(6,cols-2)); else rows=Math.max(1,Math.min(6,rows-2));
+        if(cols>=rows) rows=Math.min(rows,Math.max(1,(ht-12)/64)); else cols=Math.min(cols,Math.max(1,(wd-12)/64));
+        if(cols*rows<2){ if(wd>=ht) cols=2; else rows=2; }
+      }else{
+        // circles grow with the widget instead of only multiplying
+        int size=(int)Math.max(48,Math.min(64,Math.sqrt((wd-32)*(ht-72)/12.0)));
+        cols=Math.max(3,Math.min(8,(wd-32)/size)); rows=Math.max(1,Math.min(4,(ht-72)/size));
+      }
       int root=id(c,"id","root"), pad=(int)((small?6:16)*c.getResources().getDisplayMetrics().density), extra=small?1:0;
       v.setViewPadding(root,pad,pad,pad,pad); v.setViewVisibility(id(c,"id","head"),small?8:0);
       v.setOnClickPendingIntent(root,tap(c,addr,"bg",0));
@@ -82,7 +91,7 @@ public class Widget extends AppWidgetProvider {
     return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   }
   static android.graphics.Bitmap powerDot(Context c,boolean on){
-    int s=(int)(44*c.getResources().getDisplayMetrics().density);
+    int s=(int)(96*c.getResources().getDisplayMetrics().density);
     android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(s,s,android.graphics.Bitmap.Config.ARGB_8888);
     android.graphics.Canvas cv=new android.graphics.Canvas(b); android.graphics.Paint pt=new android.graphics.Paint(1);
     pt.setColor(c.getColor(on?android.R.color.system_accent1_200:android.R.color.system_accent2_700)); cv.drawCircle(s/2f,s/2f,s/2f,pt);

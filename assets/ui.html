@@ -96,12 +96,13 @@ function tab(n){document.querySelectorAll(".page").forEach((p,k)=>{p.classList.t
 function drop(o){$("chips").hidden=!o;$("now").setAttribute("aria-expanded",o)}
 addEventListener("pointerdown",e=>{if(!e.target.closest("#bar"))drop(false)});
 function topBars(){let old=$("now").querySelector(".bars");if(old)old.remove();if(D[t]){bars($("now"),D[t].s=="on"?D[t].q:null);$("now").lastChild.style.marginLeft="4px"}}
+function goBack(){if(!$("chips").hidden){drop(false);return true}let d=document.querySelector("dialog[open]");if(d){d.close();return true}if(!$("nav").children[0].classList.contains("on")){tab(0);return true}return false}
 function list(){localStorage.sel=t;$("chips").innerHTML=$("devs").innerHTML="";set($("now"),icon(t),t=="all"?"All strips":name(t));topBars();sw();let ids=Object.keys(D);
 for(let a of ["all",...ids])btn("chips",a=="all"?"All strips":name(a),()=>{drop(false);t=a;if(a!="all"&&D[a].s!="on")join(a);list()},icon(a),t==a?"on":"");
 for(let a of ids){let s=D[a].s,row=el("div","devs","dev"+(t==a?" on":""));btn(row,name(a),()=>{t=a;if(s!="on"&&s!="wait")join(a);list()},icon(a),"");el("small",row).textContent=s=="on"?"":s=="wait"?"Connecting":"Offline";Q[a]=el("span",row);bars(Q[a],s=="on"?D[a].q:null)}
 $("edit").hidden=t=="all"||!D[t];if(D[t])[...$("icons").children].forEach(b=>b.classList.toggle("on",b.dataset.n==icon(t)));clock()}
 function join(a,retried){if(D[a].s=="wait")return;D[a].s="wait";D[a].r=!!retried;A.connect(a);list();clearTimeout(D[a].w);D[a].w=setTimeout(()=>{if(D[a]&&D[a].s=="wait"){A.disconnect(a);note("Couldn’t connect to "+D[a].n+".")}},15000)}
-function state(a,s){if(!D[a])return;let was=D[a].s;D[a].s=s;if(s=="unsupported")note("That device isn’t a supported strip.");if(s=="off"&&was=="wait"&&!D[a].r)setTimeout(()=>D[a]&&join(a,true),900);else if(s=="on")note("");list()}
+function state(a,s){if(!D[a])return;let was=D[a].s;D[a].s=s;if(s=="unsupported")note("That device isn’t a supported strip.");if(s=="off"&&was=="wait"&&!D[a].r)setTimeout(()=>D[a]&&join(a,true),900);else if(s=="on")note("");if(s=="off"&&was=="on")setTimeout(()=>D[a]&&D[a].s=="off"&&join(a),3000);list()}
 function rssi(a,v){v=+v;if(D[a]){D[a].q=v;if(Q[a]){Q[a].innerHTML="";bars(Q[a],v)}if(a==t)topBars()}if(H[a]){H[a].innerHTML="";bars(H[a],v)}}
 function theme(){try{let c=JSON.parse(A.theme());for(let k in c)document.documentElement.style.setProperty("--"+k,c[k])}catch(e){}}
 addEventListener("pointerdown",e=>{let b=e.target.closest("button,summary");if(!b||b.id=="sw1"||b.disabled)return;let q=b.getBoundingClientRect(),d=Math.max(q.width,q.height)*2,r=document.createElement("span");r.className="rip";r.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-q.left-d/2}px;top:${e.clientY-q.top-d/2}px`;b.append(r);r.animate([{transform:"scale(0)"},{transform:"scale(1)"}],350);setTimeout(()=>r.remove(),400)});

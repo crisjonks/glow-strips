@@ -91,7 +91,9 @@ public class Main extends Activity {
       if(min<=0){ idle(); return; }
       if(!granted("BLUETOOTH_CONNECT")){ ask(); return; }
       if(!granted("POST_NOTIFICATIONS")) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
-      Runnable r=new Runnable(){public void run(){ int n=targets(t).size(); off(t); timers.remove(t); js("timerDone",t,n>0?"ok":"none");
+      Runnable r=new Runnable(){public void run(){ int n=targets(t).size(); off(t);
+        for(String a:Widget.prefs(Main.this).getString("strips","{}").split("\"")) if(a.matches("([0-9A-F]{2}:){5}[0-9A-F]{2}")&&(t.equals("all")||t.equals(a))&&(!strips.containsKey(a)||strips.get(a).c==null)){
+          startForegroundService(new android.content.Intent(Main.this,Send.class).putExtra("a",a).putExtra("cmd","off")); n++; } timers.remove(t); js("timerDone",t,n>0?"ok":"none");
         h.postDelayed(new Runnable(){public void run(){ idle(); }},2000); }};
       timers.put(t,r); h.postDelayed(r,min*60000L); startForegroundService(new android.content.Intent(Main.this,Keep.class));
     }});}
@@ -178,7 +180,8 @@ public class Main extends Activity {
       navDp=ime.bottom>0?0:Math.round(s.bottom/getResources().getDisplayMetrics().density);
       web.evaluateJavascript("document.documentElement.style.setProperty('--nb','"+navDp+"px')",null); return i; }}); h.post(pump);
   }
-  public void onBackPressed(){ if(timers.isEmpty()) super.onBackPressed(); else moveTaskToBack(true); }
+  public void onBackPressed(){ web.evaluateJavascript("window.goBack&&goBack()",new ValueCallback<String>(){ public void onReceiveValue(String v){
+    if("true".equals(v)) return; if(timers.isEmpty()) finish(); else moveTaskToBack(true); }}); }
   protected void onResume(){ super.onResume(); if(web!=null) web.evaluateJavascript("window.resume&&resume()",null); }
   protected void onPause(){ super.onPause(); if(listening){ stopMic(); js("note","Phone rhythm stopped because you left the app.",""); } }
   protected void onDestroy(){ super.onDestroy(); h.removeCallbacksAndMessages(null); stopMic(); timers.clear(); idle(); for(Strip s:strips.values()) if(s.g!=null) s.g.close(); }

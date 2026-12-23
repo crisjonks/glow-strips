@@ -19,13 +19,14 @@ public class Send extends Service {
     return START_NOT_STICKY;
   }
   class Job extends BluetoothGattCallback implements Runnable {
-    String cmd; int col; BluetoothGatt g; BluetoothGattCharacteristic c; boolean old,done,ok; LinkedList<byte[]> q=new LinkedList<byte[]>();
-    Job(String a,String cmd,int col){ this.cmd=cmd; this.col=col;
+    String addr,cmd; int col; boolean again=true; BluetoothGatt g; BluetoothGattCharacteristic c; boolean old,done,ok; LinkedList<byte[]> q=new LinkedList<byte[]>();
+    Job(String a,String cmd,int col){ addr=a; this.cmd=cmd; this.col=col;
       g=BluetoothAdapter.getDefaultAdapter().getRemoteDevice(a).connectGatt(Send.this,false,this,BluetoothDevice.TRANSPORT_LE);
       h.postDelayed(this,10000);
     }
     public void run(){ if(done) return; done=true; h.removeCallbacks(this); g.disconnect(); g.close();
       if(ok) Widget.state(Send.this,g.getDevice().getAddress(),!cmd.equals("off"));
+      if(!ok&&again){ final Job old_=this; h.postDelayed(new Runnable(){public void run(){ new Job(old_.addr,old_.cmd,old_.col).again=false; }},600); return; }
       if(!ok) Toast.makeText(Send.this,"Couldn’t reach the strip.",0).show();
       if(--busy==0) stopSelf(); }
     void finish(){ h.postDelayed(this,300); }
