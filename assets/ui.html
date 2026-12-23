@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
-<style>
-@font-face{font-family:GS;src:url(font.woff2);font-weight:100 900}
+<link rel="stylesheet" href="font.css"><style>
+
 :root{--c:#ff4d8d;--p:#d0bcff;--op:#381e72;--pc:#4f378b;--opc:#eaddff;--sc:#4a4458;--osc:#e8def8;--bg:#141218;--s1:#211f26;--s2:#2b2930;--s3:#36343b;--on:#e6e0e9;--onv:#cac4d0;--ol:#938f99}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 body{margin:0;padding:12px 16px 104px;background:var(--bg);color:var(--on);font:16px/1.5 GS,sans-serif}
@@ -50,8 +50,12 @@ body{background:color-mix(in srgb,var(--bg) 70%,#000)}h1{font-size:36px;margin:2
 #go{width:100%;min-height:56px;border-radius:20px;font-size:16px;margin-bottom:4px}nav{background:var(--s1)}
 body{padding-bottom:calc(104px + var(--nb,0px))}nav{height:calc(80px + var(--nb,0px));padding-bottom:var(--nb,0px)}
 h1{font-size:44px;font-weight:800;letter-spacing:-.5px}h2,.card h2{font-size:18px;font-weight:700}nav button{font-weight:600}nav button.on{font-weight:800}#now{font-weight:700}button{font-weight:600}
+body{padding-left:16px;padding-right:16px}.card{padding:20px;border-radius:28px;margin-bottom:8px}.card+.card{margin-top:0}h1{margin:24px 8px 16px}h2{margin:28px 12px 12px}.card h2{margin:0 0 12px}
+.grid{gap:12px}.sq{gap:14px}.sq button{border-radius:20px}#top{padding:10px 16px 10px 10px}#chips{padding:12px}#chips button{border-radius:16px;padding:8px 16px}#fx{gap:12px}#fx button{border-radius:24px;padding:16px}
+input[type=text],input[type=number]{border-radius:12px}#devs:empty{display:none}#edit{margin-top:8px}.duo{gap:12px;margin-top:16px}summary{padding:14px;margin-top:16px}dialog{padding:24px}
 </style>
 <div id="bar"><div id="top"><button id="now" aria-expanded="false" onclick="drop($('chips').hidden)"></button><button id="sw1" role="switch" aria-label="Power" onclick="toggle()"><i></i></button></div><div id="chips" hidden></div></div>
+<dialog id="q"><p id="qmsg" style="margin:0 0 20px"></p><form method="dialog" style="gap:8px"><button>Cancel</button><button class="fill main" onclick="yes()">Delete</button></form></dialog>
 <dialog id="pop"><p id="pmsg"></p><form method="dialog"><button class="wide">OK</button></form></dialog>
 <section class="page"><h1>Colour</h1><h2>Scenes</h2><div class="card"><div class="row" id="scenes" style="gap:8px"></div></div>
 <h2>Colour</h2><div class="card"><div id="wheel"><div id="dot"></div></div><div id="exact"><div id="prev"></div><input type="text" id="hex" maxlength="7" aria-label="Hex" autocapitalize="characters" onchange="useHex()"><input type="number" id="r" min="0" max="255" aria-label="Red" onchange="useRgb()"><input type="number" id="g" min="0" max="255" aria-label="Green" onchange="useRgb()"><input type="number" id="b" min="0" max="255" aria-label="Blue" onchange="useRgb()"><span></span><small>Hex</small><small>R</small><small>G</small><small>B</small></div></div>
@@ -80,6 +84,7 @@ function btn(p,text,f,icon,cls="fill"){let b=el("button",p,cls);set(b,icon,text)
 document.querySelectorAll("[data-i]").forEach(b=>b.innerHTML=I[b.dataset.i]+b.textContent);
 function save(){localStorage.d=JSON.stringify(D);localStorage.f=JSON.stringify(F);localStorage.s=JSON.stringify(S);sync()}
 function sync(){A.sync(JSON.stringify(D),JSON.stringify(F),+$("br").value)}
+let yes;function ask(m,f){yes=f;$("qmsg").textContent=m;$("q").showModal()}
 function note(m){if(!m)return;$("pmsg").textContent=m;if(!$("pop").open)$("pop").showModal()}
 let O={};const isOn=()=>O[t]??O.all??true;
 function power(a,on){if(a=="all")O={};O[a]=on;A.power(a,on);sw()}
@@ -99,18 +104,19 @@ function state(a,s){if(!D[a])return;let was=D[a].s;D[a].s=s;if(s=="unsupported")
 function rssi(a,v){v=+v;if(D[a]){D[a].q=v;if(Q[a]){Q[a].innerHTML="";bars(Q[a],v)}}if(H[a]){H[a].innerHTML="";bars(H[a],v)}}
 function theme(){try{let c=JSON.parse(A.theme());for(let k in c)document.documentElement.style.setProperty("--"+k,c[k])}catch(e){}}
 addEventListener("pointerdown",e=>{let b=e.target.closest("button,summary");if(!b||b.id=="sw1"||b.disabled)return;let q=b.getBoundingClientRect(),d=Math.max(q.width,q.height)*2,r=document.createElement("span");r.className="rip";r.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-q.left-d/2}px;top:${e.clientY-q.top-d/2}px`;b.append(r);r.animate([{transform:"scale(0)"},{transform:"scale(1)"}],350);setTimeout(()=>r.remove(),400)});
-function resume(){theme();Object.keys(D).filter(a=>D[a].s!="on").forEach((a,k)=>setTimeout(()=>D[a]&&D[a].s!="on"&&join(a),k*900))}
+function resume(){theme();try{Object.assign(O,JSON.parse(A.states()));delete O.all;sw()}catch(e){}Object.keys(D).filter(a=>D[a].s!="on").forEach((a,k)=>setTimeout(()=>D[a]&&D[a].s!="on"&&join(a),k*900))}
 function scan(x){all=!!x;H={};$("hits").innerHTML="";A.scan(all)}
 function scanState(k){let n=Object.keys(H).length;$("go").disabled=k=="scanning";if(k=="granted")return resume();if(k=="ready")return scan(all);
 $("status").textContent=k=="scanning"?"Scanning…":k=="btoff"?"Bluetooth is off.":k=="denied"?"Allow Nearby devices in app settings.":n?"":"No strips found."}
 function found(a,n){if(H[a])return;let row=el("div","hits","dev");btn(row,n+" "+a.slice(-5),()=>{if(!D[a])D[a]={n:n.slice(0,20)};save();t=a;join(a);list();row.remove()},"plus","");H[a]=el("span",row)}
 function rename(){let v=$("nm").value.trim();if(D[t]&&v){D[t].n=v;$("nm").value="";save();list()}}
-function forget(){if(!D[t])return;A.timer(t,0);delete T[t];delete L[t];A.disconnect(t);delete D[t];t="all";save();list()}
+function forget(){if(D[t])ask("Forget "+D[t].n+"?",remove)}
+function remove(){if(!D[t])return;A.timer(t,0);delete T[t];delete L[t];A.disconnect(t);delete D[t];t="all";save();list()}
 function ready(){let ok=Object.keys(D).some(a=>(t=="all"||t==a)&&D[a].s=="on");if(!ok)note("Not connected. Check Settings.");return ok}
 function apply(a,d,br=+$("br").value,sp=+$("sp").value){if(d.c){let n=parseInt(d.c.slice(1),16);A.color(a,n>>16,n>>8&255,n&255,br)}else if(d.fx!=null)A.scene(a,d.fx,sp,br);else if(d.dm)A.rhythm(a,d.dm,Math.max(1,Math.round(8-sp*7/100)));else A.mic(a,d.pm,+$("se").value)}
 function run(d,b){if(!ready())return;if(!isOn())power(t,true);if(t=="all")L={};L[t]=d;if(b){document.querySelectorAll("#fx button,#dm button,#pm button").forEach(x=>x.classList.remove("on"));b.classList.add("on")}apply(t,d)}
 function again(){L[t]&&apply(t,L[t])}
-function scenes(){$("scenes").innerHTML="";S.forEach((q,k)=>{let b=btn("scenes","Scene "+(k+1),()=>{let n=0;for(let a in q.s){if(a!="all"&&!(D[a]&&D[a].s=="on"))continue;power(a,true);apply(a,q.s[a],q.br,q.sp);n++}L={...q.s};note(n?"":"Those strips are offline.")},"sparkles");b.oncontextmenu=e=>{e.preventDefault();S.splice(k,1);save();scenes()}});
+function scenes(){$("scenes").innerHTML="";S.forEach((q,k)=>{let b=btn("scenes","Scene "+(k+1),()=>{let n=0;for(let a in q.s){if(a!="all"&&!(D[a]&&D[a].s=="on"))continue;power(a,true);apply(a,q.s[a],q.br,q.sp);n++}L={...q.s};note(n?"":"Those strips are offline.")},"sparkles");b.oncontextmenu=e=>{e.preventDefault();ask("Delete Scene "+(k+1)+"?",()=>{S.splice(k,1);save();scenes()})}});
 btn("scenes","Save current",()=>{let q=Object.fromEntries(Object.entries(L).filter(e=>!e[1].pm));if(!Object.keys(q).length)return note("Pick a colour or effect first.");S.push({s:q,br:+$("br").value,sp:+$("sp").value});save();scenes();note("Scene saved. Hold it to delete.")},"plus")}
 function show(c){cur=c;localStorage.cur=c;document.body.style.setProperty("--c",c);let n=parseInt(c.slice(1),16);$("hex").value=c.toUpperCase();$("r").value=n>>16;$("g").value=n>>8&255;$("b").value=n&255}
 function color(c){show(c);run({c:c})}
@@ -123,7 +129,7 @@ function pick(e){let q=$("wheel").getBoundingClientRect(),R=q.width/2,x=e.client
 $("dot").style.left=50+50*d*Math.cos(a)+"%";$("dot").style.top=50+50*d*Math.sin(a)+"%";let f=n=>{let k=(n+h/60)%6;return hx(255*(1-d*Math.max(0,Math.min(k,4-k,1))))};color("#"+f(5)+f(3)+f(1))}
 $("wheel").onpointerdown=e=>{$("wheel").setPointerCapture(e.pointerId);pick(e)};$("wheel").onpointermove=e=>{if(e.buttons)pick(e)};
 function swatch(p,c){let b=btn(p,"",()=>color(c),"","");b.style.background=c;b.setAttribute("aria-label",c);return b}
-function favs(){$("favs").innerHTML="";F.forEach((c,k)=>swatch("favs",c).oncontextmenu=e=>{e.preventDefault();F.splice(k,1);save();favs()});btn("favs","",()=>{if(!F.includes(cur)){F.push(cur);save();favs()}},"plus","add").setAttribute("aria-label","Save current colour")}
+function favs(){$("favs").innerHTML="";F.forEach((c,k)=>swatch("favs",c).oncontextmenu=e=>{e.preventDefault();ask("Delete this favourite?",()=>{F.splice(k,1);save();favs()})});btn("favs","",()=>{if(!F.includes(cur)){F.push(cur);save();favs()}},"plus","add").setAttribute("aria-label","Save current colour")}
 ["#ff0000","#ff3b00","#ff7a00","#ffb000","#ffe000","#aaff00","#00ff3c","#00ff99","#00ffd5","#00e5ff","#0099ff","#0033ff","#3b00ff","#8b00ff","#d000ff","#ff00c8","#ff0080","#ff6b8a","#ffffff","#cfe4ff","#fff1d0","#ffd29a","#ff9a3c","#ff6a1a"].forEach(c=>swatch("sw",c));
 const R="#ff1f2d",G="#12c43c",B="#1746ff",Y="#ffd000",C="#00cfe8",P="#a21cff",W="#d8d8d8",seven=[R,G,B,Y,C,P,W],rgb=[R,G,B],one=[["Red",R],["Green",G],["Blue",B],["Yellow",Y],["Cyan",C],["Purple",P],["White",W]];
 [["7 colour jump",seven,"jump"],["RGB jump",rgb,"jump"],["7 colour fade",seven,"fade"],["RGB fade",rgb,"fade"],...one.map(q=>[q[0]+" pulse",[q[1],"#000"],"fade"]),["Red and green",[R,G],"fade"],["Red and blue",[R,B],"fade"],["Green and blue",[G,B],"fade"],["7 colour strobe",seven,"strobe"],["RGB strobe",rgb,"strobe"],...one.map(q=>[q[0]+" strobe",[q[1]],"strobe"])]

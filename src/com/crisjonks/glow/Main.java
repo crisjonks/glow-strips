@@ -65,7 +65,7 @@ public class Main extends Activity {
   }};
 
   Map<String,Runnable> timers=new HashMap<String,Runnable>();
-  void off(String t){ stopFor(t); for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();} put(s,"p",s.old?b(0x7E,4,4,0x10,1,0,255,0,0xEF):b(0x5B,0x0F,0,0xB5)); } }
+  void off(String t){ stopFor(t); for(Strip s:targets(t)) Widget.state(this,s.addr,false); for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();} put(s,"p",s.old?b(0x7E,4,4,0x10,1,0,255,0,0xEF):b(0x5B,0x0F,0,0xB5)); } }
   void idle(){ if(timers.isEmpty()) stopService(new android.content.Intent(this,Keep.class)); }
 
   String hex(String n){ return String.format("#%06X",0xFFFFFF&getColor(getResources().getIdentifier("system_"+n,"color","android"))); }
@@ -82,6 +82,9 @@ public class Main extends Activity {
       return o.append("\"s1\":\"").append(mix(bg,tint,.06f)).append("\",\"s2\":\"").append(mix(bg,tint,.1f)).append("\",\"s3\":\"").append(mix(bg,tint,.16f)).append("\"}").toString();
     }
     @JavascriptInterface public void sync(String strips,String favs,int br){ Widget.prefs(Main.this).edit().putString("strips",strips).putString("favs",favs).putInt("br",br).apply(); Widget.all(Main.this); }
+    @JavascriptInterface public String states(){ JSONObject o=new JSONObject();
+      for(Map.Entry<String,?> e:Widget.prefs(Main.this).getAll().entrySet()) if(e.getKey().startsWith("on")) try{ o.put(e.getKey().substring(2),e.getValue()); }catch(Exception x){}
+      return o.toString(); }
     @JavascriptInterface public void ready(){ h.post(new Runnable(){public void run(){ if(granted("BLUETOOTH_CONNECT")) js("scanState","granted",""); }});}
     @JavascriptInterface public void timer(final String t,final int min){ h.post(new Runnable(){public void run(){
       Runnable prev=timers.remove(t); if(prev!=null) h.removeCallbacks(prev);
@@ -110,6 +113,7 @@ public class Main extends Activity {
       Strip s=strips.remove(a); if(s!=null&&s.g!=null){s.g.disconnect(); s.g.close();} js("state",a,"off"); }});}
     @JavascriptInterface public void power(final String t,final boolean on){ h.post(new Runnable(){public void run(){
       if(!on) stopFor(t);
+      for(Strip s:targets(t)) Widget.state(Main.this,s.addr,on);
       for(Strip s:targets(t)){ synchronized(s.q){s.q.clear();}
         put(s,"p",s.old?b(0x7E,4,4,on?0xF0:0x10,1,on?1:0,255,0,0xEF):b(0x5B,on?0xF0:0x0F,0,0xB5)); }
     }});}

@@ -25,6 +25,7 @@ public class Send extends Service {
       h.postDelayed(this,10000);
     }
     public void run(){ if(done) return; done=true; h.removeCallbacks(this); g.disconnect(); g.close();
+      if(ok) Widget.state(Send.this,g.getDevice().getAddress(),!cmd.equals("off"));
       if(!ok) Toast.makeText(Send.this,"Couldn’t reach the strip.",0).show();
       if(--busy==0) stopSelf(); }
     void finish(){ h.postDelayed(this,300); }
