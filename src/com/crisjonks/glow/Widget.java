@@ -47,20 +47,28 @@ public class Widget extends AppWidgetProvider {
       if(sizes!=null&&!sizes.isEmpty()){ android.util.SizeF best=sizes.get(0); for(android.util.SizeF z:sizes) if(z.getHeight()>best.getHeight()) best=z; wd=(int)best.getWidth(); ht=(int)best.getHeight(); }
       v.setViewVisibility(id(c,"id","icon"),wd<220?8:0);
       v.setImageViewBitmap(id(c,"id","name"),label(c,s==null?"Strip removed":s.optString("n","Strip"),wd-(wd<220?92:140),p.getInt("q"+addr,0)));
-      int cols=Math.max(2,Math.min(12,(wd-32)/44)), rows=ht<100?0:Math.max(1,Math.min(4,(ht-72)/48));
+      // small widgets drop the header and put power in the first circle, so everything gets bigger
+      boolean small=ht<110||wd<180;
+      int cols=small?Math.max(1,Math.min(8,(wd-12)/52)):Math.max(2,Math.min(12,(wd-32)/44));
+      int rows=small?Math.max(1,Math.min(6,(ht-12)/52)):Math.max(1,Math.min(4,(ht-72)/48));
+      if(small&&cols*rows<2) cols=2;
+      int root=id(c,"id","root"), pad=(int)((small?6:16)*c.getResources().getDisplayMetrics().density), extra=small?1:0;
+      v.setViewPadding(root,pad,pad,pad,pad); v.setViewVisibility(id(c,"id","head"),small?8:0);
+      v.setOnClickPendingIntent(root,tap(c,addr,"bg",0));
       JSONArray f=new JSONArray(p.getString("favs","[]"));
       // saved favourites first, then defaults for any space left
       java.util.LinkedHashSet<String> cs=new java.util.LinkedHashSet<String>();
       for(int i=0;i<f.length();i++) cs.add(f.getString(i).toLowerCase());
       for(String x:"#ff2d55 #ff9a3c #00e5ff #8b00ff #ffffff #00ff3c #0033ff #ffe000 #ff00c8 #ff0000 #00ff99 #fff1d0 #ff3b00 #aaff00 #00ffd5 #0099ff #3b00ff #d000ff #ff0080 #ff6b8a #cfe4ff #ffd29a #ff6a1a #ffb000".split(" ")) cs.add(x);
       java.util.List<String> list=new java.util.ArrayList<String>(cs);
-      int n=Math.min(24,cols*rows), box=id(c,"id","rows");
+      int n=Math.min(24+extra,cols*rows), box=id(c,"id","rows");
       v.removeAllViews(box);
       for(int i=0;i<n;i+=cols){
         RemoteViews row=new RemoteViews(c.getPackageName(),id(c,"layout","row"));
         for(int k=i;k<i+cols;k++){
           RemoteViews d=new RemoteViews(c.getPackageName(),id(c,"layout","swatch")); int view=id(c,"id","c");
-          if(k<n){ int col=Color.parseColor(list.get(k)); d.setInt(view,"setColorFilter",col); d.setOnClickPendingIntent(view,send(c,addr,"c",col)); }
+          if(small&&k==0){ d.setImageViewBitmap(view,powerDot(c,on)); d.setContentDescription(view,on?"Turn off":"Turn on"); d.setOnClickPendingIntent(view,send(c,addr,on?"off":"on",0)); }
+          else if(k<n&&k-extra<list.size()){ int col=Color.parseColor(list.get(k-extra)); d.setInt(view,"setColorFilter",col); d.setOnClickPendingIntent(view,tap(c,addr,"c",col)); }
           else d.setViewVisibility(view,4);
           row.addView(id(c,"id","row"),d);
         }
@@ -68,6 +76,19 @@ public class Widget extends AppWidgetProvider {
       }
     }catch(JSONException e){}
     AppWidgetManager.getInstance(c).updateAppWidget(w,v);
+  }
+  static PendingIntent tap(Context c,String addr,String cmd,int col){
+    Intent i=new Intent(c,Tap.class).setData(Uri.parse("glowtap://"+addr+"/"+cmd+"/"+col)).putExtra("a",addr).putExtra("cmd",cmd).putExtra("col",col);
+    return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+  }
+  static android.graphics.Bitmap powerDot(Context c,boolean on){
+    int s=(int)(44*c.getResources().getDisplayMetrics().density);
+    android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(s,s,android.graphics.Bitmap.Config.ARGB_8888);
+    android.graphics.Canvas cv=new android.graphics.Canvas(b); android.graphics.Paint pt=new android.graphics.Paint(1);
+    pt.setColor(c.getColor(on?android.R.color.system_accent1_200:android.R.color.system_accent2_700)); cv.drawCircle(s/2f,s/2f,s/2f,pt);
+    android.graphics.drawable.Drawable d=c.getDrawable(id(c,"drawable","i_power")).mutate();
+    d.setTint(c.getColor(on?android.R.color.system_accent1_800:android.R.color.system_accent2_100)); d.setBounds(s/4,s/4,s*3/4,s*3/4); d.draw(cv);
+    return b;
   }
   static PendingIntent send(Context c,String addr,String cmd,int col){
     Intent i=new Intent(c,Send.class).setData(Uri.parse("glow://"+addr+"/"+cmd+"/"+col)).putExtra("a",addr).putExtra("cmd",cmd).putExtra("col",col);

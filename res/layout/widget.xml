@@ -1,5 +1,5 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp" android:background="@drawable/wbg">
-<LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
+<LinearLayout android:id="@+id/root" xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp" android:background="@drawable/wbg">
+<LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
 <ImageView android:id="@+id/icon" android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp" android:background="@drawable/cpc" android:src="@drawable/i_lightbulb" android:tint="@android:color/system_accent1_100" android:contentDescription="Strip"/>
 <ImageView android:id="@+id/name" android:layout_width="0dp" android:layout_height="28dp" android:layout_weight="1" android:layout_marginLeft="12dp" android:layout_marginRight="8dp" android:scaleType="fitStart"/>
 <ImageView android:id="@+id/power" android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp" android:background="@drawable/cp" android:src="@drawable/i_power"/>
