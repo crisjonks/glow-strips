@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.crisjonks.glow" android:versionCode="10" android:versionName="10.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.crisjonks.glow" android:versionCode="11" android:versionName="11.0">
  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -12,6 +12,14 @@
   <activity android:name=".Main" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize" android:exported="true" android:configChanges="orientation|screenSize|uiMode">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
+  <service android:name=".Send" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+  <activity android:name=".Config" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+  </activity>
+  <receiver android:name=".Widget" android:exported="true" android:label="Glow Strips">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+  </receiver>
   <service android:name=".Keep" android:exported="false" android:foregroundServiceType="connectedDevice"/>
  </application>
 </manifest>

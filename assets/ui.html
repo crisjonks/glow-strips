@@ -76,7 +76,8 @@ function el(tag,p,cls){let e=document.createElement(tag);if(cls)e.className=cls;
 function set(e,icon,text){e.innerHTML=I[icon]||"";if(text)e.append(text)}
 function btn(p,text,f,icon,cls="fill"){let b=el("button",p,cls);set(b,icon,text);b.onclick=()=>f(b);return b}
 document.querySelectorAll("[data-i]").forEach(b=>b.innerHTML=I[b.dataset.i]+b.textContent);
-function save(){localStorage.d=JSON.stringify(D);localStorage.f=JSON.stringify(F);localStorage.s=JSON.stringify(S)}
+function save(){localStorage.d=JSON.stringify(D);localStorage.f=JSON.stringify(F);localStorage.s=JSON.stringify(S);sync()}
+function sync(){A.sync(JSON.stringify(D),JSON.stringify(F),+$("br").value)}
 function note(m){if(!m)return;$("pmsg").textContent=m;if(!$("pop").open)$("pop").showModal()}
 let O={};const isOn=()=>O[t]??O.all??true;
 function power(a,on){if(a=="all")O={};O[a]=on;A.power(a,on);sw()}
@@ -142,5 +143,6 @@ function blink(){if(!D[t]||!ready())return;let a=t,n=0;A.power(a,true);let k=set
 for(let k of ["br","sp","se"]){let e=$(k);if(localStorage[k])e.value=localStorage[k];fill(e);e.addEventListener("input",()=>{fill(e);localStorage[k]=e.value})}
 if(D[localStorage.sel])t=localStorage.sel;set($("sw1").firstChild,"power");
 let full=0;addEventListener("resize",()=>{full=Math.max(full,innerHeight);let k=innerHeight<full*.75;$("nav").hidden=k;if(k&&document.activeElement.tagName=="INPUT")document.activeElement.scrollIntoView({block:"center"})});full=innerHeight;
-theme();show(cur);favs();scenes();list();tab(Object.keys(D).length?0:4);A.ready();
+theme();show(cur);favs();scenes();list();tab(Object.keys(D).length?0:4);sync();A.ready();
+$("br").addEventListener("change",sync);
 </script>

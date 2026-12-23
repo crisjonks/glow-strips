@@ -80,6 +80,7 @@ public class Main extends Activity {
       int bg=Color.parseColor(hex("neutral1_900")), tint=Color.parseColor(hex("accent1_200"));
       return o.append("\"s1\":\"").append(mix(bg,tint,.06f)).append("\",\"s2\":\"").append(mix(bg,tint,.1f)).append("\",\"s3\":\"").append(mix(bg,tint,.16f)).append("\"}").toString();
     }
+    @JavascriptInterface public void sync(String strips,String favs,int br){ Widget.prefs(Main.this).edit().putString("strips",strips).putString("favs",favs).putInt("br",br).apply(); Widget.all(Main.this); }
     @JavascriptInterface public void ready(){ h.post(new Runnable(){public void run(){ if(granted("BLUETOOTH_CONNECT")) js("scanState","granted",""); }});}
     @JavascriptInterface public void timer(final String t,final int min){ h.post(new Runnable(){public void run(){
       Runnable prev=timers.remove(t); if(prev!=null) h.removeCallbacks(prev);
